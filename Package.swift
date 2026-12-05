@@ -25,9 +25,9 @@ let package = Package(
             name: "W3C JSON-LD",
             dependencies: [
                 .product(name: "W3C", package: "w3c"),
-                .product(name: "RFC 8259", package: "ietf-rfc-8259"),
-                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "RFC 5646", package: "ietf-rfc-5646"),
+                .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 5646", package: "ietf-rfc-5646"),
             ]
         ),
         .testTarget(

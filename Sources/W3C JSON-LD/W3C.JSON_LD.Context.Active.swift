@@ -1,4 +1,4 @@
-import RFC_3986
+import IETF_RFC_3986
 public import W3C
 
 extension W3C.JSON_LD.Context {
