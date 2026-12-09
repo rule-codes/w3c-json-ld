@@ -1,6 +1,6 @@
 # w3c-json-ld
 
-Use this package when you write or read JSON-LD 1.1 documents in their compacted form, such as the structured data a web page carries in `<script type="application/ld+json">`. Start from `W3C_JSON_LD.Document` (also spelled `JSONLD.Document`): build one from a `W3C_JSON_LD.Node` or from any `W3C_JSON_LD.Representable` value, take its `bytes`, or read one with `W3C_JSON_LD.Document(parsing:)`. To read a document whose terms come from a context, call `expanded(loader:)` for absolute IRIs, or `compacted(to:loader:)` to rewrite it against another context. If you want the schema.org vocabulary as Swift types, use swift-schema-org-vocabulary, which is built on this package.
+Use this package when you write or read JSON-LD 1.1 documents in their compacted form, such as the structured data a web page carries in `<script type="application/ld+json">`. Start from `W3C_JSON_LD.Document` (also spelled `JSONLD.Document`): build one from a `W3C_JSON_LD.Node` or from any `W3C_JSON_LD.Representable` value, take its `bytes`, or read one with `W3C_JSON_LD.Document(parsing:)`. To read a document whose terms come from a context, call `expanded(loader:)` for absolute IRIs, or `compacted(to:loader:)` to rewrite it against another context. If you want the schema.org vocabulary as Swift types, use schema-org-vocabulary, which is built on this package.
 
 ## Laws
 
