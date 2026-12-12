@@ -2,7 +2,7 @@ public import W3C
 
 extension W3C.JSON_LD {
 
-    public indirect enum Value: Sendable, Hashable {
+    public enum Value: Sendable, Hashable {
 
         case literal(Literal)
 

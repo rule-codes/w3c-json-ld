@@ -2,7 +2,7 @@ public import W3C
 
 extension W3C.JSON_LD {
 
-    public indirect enum Context: Sendable, Hashable {
+    public enum Context: Sendable, Hashable {
 
         case null
 
