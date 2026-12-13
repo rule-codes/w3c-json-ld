@@ -12,7 +12,7 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "W3C JSON-LD", targets: ["W3C JSON-LD"])
+        .library(name: "W3C JSON LD", targets: ["W3C JSON LD"])
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/w3c", branch: "main"),
@@ -22,7 +22,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "W3C JSON-LD",
+            name: "W3C JSON LD",
             dependencies: [
                 .product(name: "W3C", package: "w3c"),
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
@@ -31,9 +31,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "W3C JSON-LD Tests",
+            name: "W3C JSON LD Tests",
             dependencies: [
-                .target(name: "W3C JSON-LD")
+                .target(name: "W3C JSON LD")
             ]
         ),
     ],
