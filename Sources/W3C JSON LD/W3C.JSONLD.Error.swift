@@ -1,6 +1,6 @@
 public import W3C
 
-extension W3C.JSON_LD {
+extension W3C.JSONLD {
 
     public enum Error: Swift.Error, Sendable, Equatable {
 

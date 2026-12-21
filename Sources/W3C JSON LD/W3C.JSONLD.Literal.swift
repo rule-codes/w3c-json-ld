@@ -1,6 +1,6 @@
 public import W3C
 
-extension W3C.JSON_LD {
+extension W3C.JSONLD {
 
     public struct Literal: Sendable, Hashable {
 
@@ -26,7 +26,7 @@ extension W3C.JSON_LD {
     }
 }
 
-extension W3C.JSON_LD.Literal {
+extension W3C.JSONLD.Literal {
 
     public var isPlain: Bool {
         type == nil && language == nil && direction == nil

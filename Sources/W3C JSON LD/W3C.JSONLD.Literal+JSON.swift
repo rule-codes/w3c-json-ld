@@ -1,6 +1,6 @@
 public import W3C
 
-extension W3C.JSON_LD.Literal {
+extension W3C.JSONLD.Literal {
 
     public var value: IETF.RFC.`8259`.Value {
         let scalar: IETF.RFC.`8259`.Value =
@@ -23,7 +23,7 @@ extension W3C.JSON_LD.Literal {
         return .object(IETF.RFC.`8259`.Object(members))
     }
 
-    init?(_ object: IETF.RFC.`8259`.Object) throws(W3C.JSON_LD.Error) {
+    init?(_ object: IETF.RFC.`8259`.Object) throws(W3C.JSONLD.Error) {
         let scalar: Scalar
         switch object["@value"] {
         case .null, .none:
@@ -51,7 +51,7 @@ extension W3C.JSON_LD.Literal {
                 self.type = type
 
             case ("@language", .string(let language)):
-                self.language = try W3C.JSON_LD.Context.tag(language)
+                self.language = try W3C.JSONLD.Context.tag(language)
 
             case ("@direction", .string(let direction)):
                 guard let direction = Direction(direction) else { throw .keyword("@direction") }

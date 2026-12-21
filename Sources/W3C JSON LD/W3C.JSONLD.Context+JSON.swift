@@ -1,6 +1,6 @@
 public import W3C
 
-extension W3C.JSON_LD.Context {
+extension W3C.JSONLD.Context {
 
     public var value: IETF.RFC.`8259`.Value {
         switch self {
@@ -18,7 +18,7 @@ extension W3C.JSON_LD.Context {
         }
     }
 
-    public init(_ value: IETF.RFC.`8259`.Value) throws(W3C.JSON_LD.Error) {
+    public init(_ value: IETF.RFC.`8259`.Value) throws(W3C.JSONLD.Error) {
         switch value {
         case .null:
             self = .null
@@ -42,9 +42,9 @@ extension W3C.JSON_LD.Context {
     }
 }
 
-extension W3C.JSON_LD.Context {
+extension W3C.JSONLD.Context {
 
-    static func tag(_ text: String) throws(W3C.JSON_LD.Error) -> IETF.RFC.`5646`.Tag {
+    static func tag(_ text: String) throws(W3C.JSONLD.Error) -> IETF.RFC.`5646`.Tag {
         do throws(IETF.RFC.`5646`.Error) {
             return try IETF.RFC.`5646`.Tag(text)
         } catch {

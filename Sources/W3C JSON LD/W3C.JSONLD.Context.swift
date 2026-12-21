@@ -1,6 +1,6 @@
 public import W3C
 
-extension W3C.JSON_LD {
+extension W3C.JSONLD {
 
     public enum Context: Sendable, Hashable {
 
@@ -14,7 +14,7 @@ extension W3C.JSON_LD {
     }
 }
 
-extension W3C.JSON_LD.Context {
+extension W3C.JSONLD.Context {
 
     public static func vocabulary(_ iri: String) -> Self {
         .definition(Definition(vocabulary: iri))

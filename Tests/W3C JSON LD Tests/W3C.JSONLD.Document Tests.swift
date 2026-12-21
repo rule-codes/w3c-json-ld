@@ -1,27 +1,27 @@
 import Testing
 import W3C_JSON_LD
 
-enum `W3C.JSON_LD.Document Tests` {}
+enum `W3C.JSONLD.Document Tests` {}
 
-extension `W3C.JSON_LD.Document Tests` {
+extension `W3C.JSONLD.Document Tests` {
     @Suite struct Test {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
     }
 }
 
-extension `W3C.JSON_LD.Document Tests` {
+extension `W3C.JSONLD.Document Tests` {
 
-    static func text(_ document: W3C.JSON_LD.Document) -> String {
+    static func text(_ document: W3C.JSONLD.Document) -> String {
         String(decoding: document.bytes, as: UTF8.self)
     }
 
-    static func parse(_ text: String) throws(W3C.JSON_LD.Error) -> W3C.JSON_LD.Document {
-        try W3C.JSON_LD.Document(parsing: Array(text.utf8))
+    static func parse(_ text: String) throws(W3C.JSONLD.Error) -> W3C.JSONLD.Document {
+        try W3C.JSONLD.Document(parsing: Array(text.utf8))
     }
 
-    static func reading(_ text: String) -> W3C.JSON_LD.Error? {
-        do throws(W3C.JSON_LD.Error) {
+    static func reading(_ text: String) -> W3C.JSONLD.Error? {
+        do throws(W3C.JSONLD.Error) {
             _ = try parse(text)
             return nil
         } catch {
@@ -30,25 +30,25 @@ extension `W3C.JSON_LD.Document Tests` {
     }
 }
 
-extension `W3C.JSON_LD.Document Tests`.Test.Unit {
+extension `W3C.JSONLD.Document Tests`.Test.Unit {
 
     @Test
     func `one node writes one object with context, id and type first`() {
-        let node = W3C.JSON_LD.Node(
+        let node = W3C.JSONLD.Node(
             id: "https://rule.law/#site",
             types: ["WebSite"],
             properties: [.init("name", [.string("rule.law")]), .init("inLanguage", [.string("nl")])]
         )
-        let document = W3C.JSON_LD.Document(node, context: .iri("https://schema.org"))
+        let document = W3C.JSONLD.Document(node, context: .iri("https://schema.org"))
         #expect(
-            `W3C.JSON_LD.Document Tests`.text(document)
+            `W3C.JSONLD.Document Tests`.text(document)
                 == #"{"@context":"https://schema.org","@id":"https://rule.law/#site","@type":"WebSite","name":"rule.law","inLanguage":"nl"}"#
         )
     }
 
     @Test
     func `one value is written bare, several as an array, none not at all`() {
-        let node = W3C.JSON_LD.Node(
+        let node = W3C.JSONLD.Node(
             types: ["Thing", "Product"],
             properties: [
                 .init("name", [.string("a")]),
@@ -57,19 +57,19 @@ extension `W3C.JSON_LD.Document Tests`.Test.Unit {
             ]
         )
         #expect(
-            `W3C.JSON_LD.Document Tests`.text(W3C.JSON_LD.Document(node))
+            `W3C.JSONLD.Document Tests`.text(W3C.JSONLD.Document(node))
                 == #"{"@type":["Thing","Product"],"name":"a","sameAs":["x","y"]}"#
         )
     }
 
     @Test
     func `several nodes are written as a graph under one context`() {
-        let document = W3C.JSON_LD.Document(
-            graph: [W3C.JSON_LD.Node(types: ["Organization"]), W3C.JSON_LD.Node(types: ["WebSite"])],
+        let document = W3C.JSONLD.Document(
+            graph: [W3C.JSONLD.Node(types: ["Organization"]), W3C.JSONLD.Node(types: ["WebSite"])],
             context: .iri("https://schema.org")
         )
         #expect(
-            `W3C.JSON_LD.Document Tests`.text(document)
+            `W3C.JSONLD.Document Tests`.text(document)
                 == #"{"@context":"https://schema.org","@graph":[{"@type":"Organization"},{"@type":"WebSite"}]}"#
         )
     }
@@ -78,19 +78,19 @@ extension `W3C.JSON_LD.Document Tests`.Test.Unit {
     func `a document reads back as it was written`() throws {
         let text =
             #"{"@context":{"@vocab":"https://schema.org/","@language":"nl"},"@id":"_:b0","@type":"Book","name":"Wet","author":{"@type":"Person","name":"A"},"position":3,"free":true,"tags":{"@list":["a","b"]},"note":{"@value":"x","@language":"en"},"date":{"@value":"2026-11-10","@type":"Date"}}"#
-        let document = try `W3C.JSON_LD.Document Tests`.parse(text)
-        #expect(`W3C.JSON_LD.Document Tests`.text(document) == text)
+        let document = try `W3C.JSONLD.Document Tests`.parse(text)
+        #expect(`W3C.JSONLD.Document Tests`.text(document) == text)
     }
 
     @Test
     func `numbers keep the text they were written as`() throws {
-        let document = try `W3C.JSON_LD.Document Tests`.parse(#"{"price":1.50,"count":1e2}"#)
-        #expect(`W3C.JSON_LD.Document Tests`.text(document) == #"{"price":1.50,"count":1e2}"#)
+        let document = try `W3C.JSONLD.Document Tests`.parse(#"{"price":1.50,"count":1e2}"#)
+        #expect(`W3C.JSONLD.Document Tests`.text(document) == #"{"price":1.50,"count":1e2}"#)
     }
 
     @Test
     func `a top-level graph object reads as a graph`() throws {
-        let document = try `W3C.JSON_LD.Document Tests`.parse(
+        let document = try `W3C.JSONLD.Document Tests`.parse(
             #"{"@context":"https://schema.org","@graph":[{"@type":"A"},{"@type":"B"}]}"#
         )
         #expect(document.context == .iri("https://schema.org"))
@@ -99,51 +99,51 @@ extension `W3C.JSON_LD.Document Tests`.Test.Unit {
 
     @Test
     func `a top-level array reads as a graph and is written with @graph`() throws {
-        let document = try `W3C.JSON_LD.Document Tests`.parse(
+        let document = try `W3C.JSONLD.Document Tests`.parse(
             #"[{"@context":"https://schema.org","@type":"A"},{"@type":"B"}]"#
         )
         #expect(document.context == nil)
         #expect(
-            `W3C.JSON_LD.Document Tests`.text(document)
+            `W3C.JSONLD.Document Tests`.text(document)
                 == #"{"@graph":[{"@context":"https://schema.org","@type":"A"},{"@type":"B"}]}"#
         )
     }
 
     @Test
     func `values of different representable types share one context when equal`() {
-        struct A: W3C.JSON_LD.Representable {
-            static var context: W3C.JSON_LD.Context { .iri("https://schema.org") }
-            var node: W3C.JSON_LD.Node { W3C.JSON_LD.Node(types: ["A"]) }
+        struct A: W3C.JSONLD.Representable {
+            static var context: W3C.JSONLD.Context { .iri("https://schema.org") }
+            var node: W3C.JSONLD.Node { W3C.JSONLD.Node(types: ["A"]) }
         }
-        struct B: W3C.JSON_LD.Representable {
-            static var context: W3C.JSON_LD.Context { .iri("https://schema.org") }
-            var node: W3C.JSON_LD.Node { W3C.JSON_LD.Node(types: ["B"]) }
+        struct B: W3C.JSONLD.Representable {
+            static var context: W3C.JSONLD.Context { .iri("https://schema.org") }
+            var node: W3C.JSONLD.Node { W3C.JSONLD.Node(types: ["B"]) }
         }
-        struct C: W3C.JSON_LD.Representable {
-            static var context: W3C.JSON_LD.Context { .vocabulary("https://example.com/") }
-            var node: W3C.JSON_LD.Node { W3C.JSON_LD.Node(types: ["C"]) }
+        struct C: W3C.JSONLD.Representable {
+            static var context: W3C.JSONLD.Context { .vocabulary("https://example.com/") }
+            var node: W3C.JSONLD.Node { W3C.JSONLD.Node(types: ["C"]) }
         }
-        #expect(W3C.JSON_LD.Document(graph: A(), B()).context == .iri("https://schema.org"))
-        let mixed = W3C.JSON_LD.Document(graph: A(), C())
+        #expect(W3C.JSONLD.Document(graph: A(), B()).context == .iri("https://schema.org"))
+        let mixed = W3C.JSONLD.Document(graph: A(), C())
         #expect(mixed.context == nil)
         #expect(mixed.nodes.map(\.context) == [.iri("https://schema.org"), .vocabulary("https://example.com/")])
     }
 }
 
-extension `W3C.JSON_LD.Document Tests`.Test.`Edge Case` {
+extension `W3C.JSONLD.Document Tests`.Test.`Edge Case` {
 
     @Test
     func `plain value objects, nulls, nested arrays and sets read as plain values`() throws {
-        let document = try `W3C.JSON_LD.Document Tests`.parse(
+        let document = try `W3C.JSONLD.Document Tests`.parse(
             #"{"a":{"@value":"x"},"b":null,"c":{"@value":null},"d":[["y"],[{"@set":["z"]}]]}"#
         )
-        #expect(`W3C.JSON_LD.Document Tests`.text(document) == #"{"a":"x","d":["y","z"]}"#)
+        #expect(`W3C.JSONLD.Document Tests`.text(document) == #"{"a":"x","d":["y","z"]}"#)
     }
 
     @Test
     func `keys that only look like keywords are ignored`() throws {
-        let document = try `W3C.JSON_LD.Document Tests`.parse(#"{"@foo":1,"name":"a"}"#)
-        #expect(`W3C.JSON_LD.Document Tests`.text(document) == #"{"name":"a"}"#)
+        let document = try `W3C.JSONLD.Document Tests`.parse(#"{"@foo":1,"name":"a"}"#)
+        #expect(`W3C.JSONLD.Document Tests`.text(document) == #"{"name":"a"}"#)
     }
 
     @Test(arguments: [
@@ -160,7 +160,7 @@ extension `W3C.JSON_LD.Document Tests`.Test.`Edge Case` {
         (#"{"@context":{"a":{"@id":"x","@context":{}}}}"#, "@context"),
     ])
     func `keywords out of scope are refused as unsupported`(text: String, keyword: String) {
-        #expect(`W3C.JSON_LD.Document Tests`.reading(text) == .unsupported(keyword))
+        #expect(`W3C.JSONLD.Document Tests`.reading(text) == .unsupported(keyword))
     }
 
     @Test(arguments: [
@@ -172,13 +172,13 @@ extension `W3C.JSON_LD.Document Tests`.Test.`Edge Case` {
         (#"{"@context":3}"#, "@context"),
     ])
     func `malformed keywords are refused`(text: String, keyword: String) {
-        #expect(`W3C.JSON_LD.Document Tests`.reading(text) == .keyword(keyword))
+        #expect(`W3C.JSONLD.Document Tests`.reading(text) == .keyword(keyword))
     }
 
     @Test
     func `text that is not a JSON object or array is refused`() {
-        #expect(`W3C.JSON_LD.Document Tests`.reading(#""text""#) == .document)
-        guard case .json = `W3C.JSON_LD.Document Tests`.reading(#"{"a":}"#) else {
+        #expect(`W3C.JSONLD.Document Tests`.reading(#""text""#) == .document)
+        guard case .json = `W3C.JSONLD.Document Tests`.reading(#"{"a":}"#) else {
             Issue.record("malformed JSON should fail as JSON")
             return
         }

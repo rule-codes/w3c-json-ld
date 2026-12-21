@@ -1,6 +1,6 @@
 public import W3C
 
-extension W3C.JSON_LD.Literal {
+extension W3C.JSONLD.Literal {
 
     public enum Direction: Sendable, Hashable {
 
@@ -10,7 +10,7 @@ extension W3C.JSON_LD.Literal {
     }
 }
 
-extension W3C.JSON_LD.Literal.Direction {
+extension W3C.JSONLD.Literal.Direction {
 
     public init?(_ text: String) {
         switch text {

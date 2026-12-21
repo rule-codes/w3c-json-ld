@@ -1,6 +1,6 @@
 public import W3C
 
-extension W3C.JSON_LD {
+extension W3C.JSONLD {
 
     public struct Node: Sendable, Hashable {
 
@@ -26,9 +26,9 @@ extension W3C.JSON_LD {
     }
 }
 
-extension W3C.JSON_LD.Node {
+extension W3C.JSONLD.Node {
 
-    public subscript(key: String) -> [W3C.JSON_LD.Value] {
+    public subscript(key: String) -> [W3C.JSONLD.Value] {
         get {
             properties.first { $0.key == key }?.values ?? []
         }

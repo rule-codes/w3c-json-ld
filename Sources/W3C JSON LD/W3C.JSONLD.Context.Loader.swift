@@ -1,18 +1,18 @@
 public import W3C
 
-extension W3C.JSON_LD.Context {
+extension W3C.JSONLD.Context {
 
     public struct Loader: Sendable {
 
-        public let load: @Sendable (String) -> W3C.JSON_LD.Context?
+        public let load: @Sendable (String) -> W3C.JSONLD.Context?
 
-        public init(_ load: @escaping @Sendable (String) -> W3C.JSON_LD.Context?) {
+        public init(_ load: @escaping @Sendable (String) -> W3C.JSONLD.Context?) {
             self.load = load
         }
     }
 }
 
-extension W3C.JSON_LD.Context.Loader {
+extension W3C.JSONLD.Context.Loader {
 
     public static let none = Self { _ in nil }
 

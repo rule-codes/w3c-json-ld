@@ -1,8 +1,8 @@
 public import W3C
 
-extension W3C.JSON_LD.Node {
+extension W3C.JSONLD.Node {
 
-    static func nodes(_ value: IETF.RFC.`8259`.Value) throws(W3C.JSON_LD.Error) -> [Self] {
+    static func nodes(_ value: IETF.RFC.`8259`.Value) throws(W3C.JSONLD.Error) -> [Self] {
         switch value {
         case .null:
             return []
@@ -45,12 +45,12 @@ extension W3C.JSON_LD.Node {
         return .object(IETF.RFC.`8259`.Object(members))
     }
 
-    public init(_ object: IETF.RFC.`8259`.Object) throws(W3C.JSON_LD.Error) {
+    public init(_ object: IETF.RFC.`8259`.Object) throws(W3C.JSONLD.Error) {
         self.init()
         for (key, value) in object {
             switch key {
             case "@context":
-                context = try W3C.JSON_LD.Context(value)
+                context = try W3C.JSONLD.Context(value)
 
             case "@id":
                 guard case .string(let id) = value else { throw .keyword("@id") }
@@ -71,14 +71,14 @@ extension W3C.JSON_LD.Node {
                     throw .keyword("@type")
                 }
 
-            case _ where W3C.JSON_LD.isKeyword(key):
+            case _ where W3C.JSONLD.isKeyword(key):
                 throw .unsupported(key)
 
-            case _ where W3C.JSON_LD.looksLikeKeyword(key):
+            case _ where W3C.JSONLD.looksLikeKeyword(key):
                 continue
 
             default:
-                self[key] += try W3C.JSON_LD.Value.values(value)
+                self[key] += try W3C.JSONLD.Value.values(value)
             }
         }
     }

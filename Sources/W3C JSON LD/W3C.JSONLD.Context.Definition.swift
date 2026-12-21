@@ -1,6 +1,6 @@
 public import W3C
 
-extension W3C.JSON_LD.Context {
+extension W3C.JSONLD.Context {
 
     public struct Definition: Sendable, Hashable {
 
