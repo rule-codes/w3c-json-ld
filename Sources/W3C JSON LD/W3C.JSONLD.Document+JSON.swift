@@ -49,12 +49,12 @@ extension W3C.JSONLD.Document {
         switch value {
         case .object(let object):
             let keys = Set(object.keys)
-            if keys.contains("@graph") {
+            if let graph = object["@graph"] {
                 guard keys.isSubset(of: ["@context", "@graph"]) else {
                     throw .unsupported("@graph")
                 }
                 let context = try object["@context"].map(W3C.JSONLD.Context.init)
-                let nodes = try W3C.JSONLD.Node.nodes(object["@graph"] ?? .null)
+                let nodes = try W3C.JSONLD.Node.nodes(graph)
                 self.init(graph: nodes, context: context)
             } else {
                 var node = try W3C.JSONLD.Node(object)

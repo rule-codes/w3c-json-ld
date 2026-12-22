@@ -130,6 +130,43 @@ extension `W3C.JSONLD.Document Tests`.Test.Unit {
     }
 }
 
+extension `W3C.JSONLD.Document Tests`.Test.Unit {
+
+    @Test
+    func `a context with terms and a list of contexts reads back as it was written`() throws {
+        let text =
+            #"{"@context":["https://schema.org",{"@base":"https://rule.law/","a":"https://a.example/","b":null,"c":{"@id":"https://c.example/","@type":"@id","@container":"@set","@language":"nl","@prefix":false}}],"@type":"A","d":{"@value":"x","@language":"ar","@direction":"rtl"},"e":{"@value":"y","@direction":"ltr"}}"#
+        let document = try `W3C.JSONLD.Document Tests`.parse(text)
+        #expect(`W3C.JSONLD.Document Tests`.text(document) == text)
+    }
+
+    @Test
+    func `a representable value is one node under its type's context`() {
+        struct A: W3C.JSONLD.Representable {
+            static var context: W3C.JSONLD.Context { .iri("https://schema.org") }
+            var node: W3C.JSONLD.Node { W3C.JSONLD.Node(types: ["A"]) }
+        }
+        #expect(
+            `W3C.JSONLD.Document Tests`.text(W3C.JSONLD.Document(A())) == #"{"@context":"https://schema.org","@type":"A"}"#
+        )
+    }
+
+    @Test
+    func `a value gives what it holds and nothing else`() throws {
+        let node = try #require(
+            try `W3C.JSONLD.Document Tests`.parse(#"{"n":1,"b":true,"s":"x","l":{"@list":[]},"o":{"@type":"A"}}"#).nodes.first
+        )
+        #expect(node["n"].first?.literal?.number?.double == 1)
+        #expect(node["b"].first?.literal?.bool == true)
+        #expect(node["s"].first?.literal?.number == nil)
+        #expect(node["s"].first?.literal?.bool == nil)
+        #expect(node["l"].first?.list == [])
+        #expect(node["o"].first?.node?.types == ["A"])
+        #expect(node["s"].first?.node == nil)
+        #expect(node["s"].first?.list == nil)
+    }
+}
+
 extension `W3C.JSONLD.Document Tests`.Test.`Edge Case` {
 
     @Test

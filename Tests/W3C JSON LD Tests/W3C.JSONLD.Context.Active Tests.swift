@@ -66,6 +66,45 @@ extension `W3C.JSONLD.Context.Active Tests`.Test.Unit {
     }
 }
 
+extension `W3C.JSONLD.Context.Active Tests`.Test.Unit {
+
+    @Test
+    func `compaction takes the shortest of several terms or compact IRIs, then the first by name`() throws {
+        let active = try `W3C.JSONLD.Context.Active Tests`.active(
+            #"{"name":"https://schema.org/name","nm":"https://schema.org/name","am":"https://schema.org/name","s":"https://schema.org/","schema":"https://schema.org/"}"#
+        )
+        #expect(active.compact("https://schema.org/name", at: .vocabulary) == "am")
+        #expect(active.compact("https://schema.org/author", at: .vocabulary) == "s:author")
+    }
+
+    @Test
+    func `merged loaders answer from the first that knows the context`() throws {
+        let first = W3C.JSONLD.Context.Loader { iri in iri == "a" ? .vocabulary("https://one.example/") : nil }
+        let second = W3C.JSONLD.Context.Loader { _ in .vocabulary("https://two.example/") }
+        let loader = W3C.JSONLD.Context.Loader.merging([first, second])
+        #expect(try W3C.JSONLD.Context.Active().applying(.iri("a"), loader: loader).vocabulary == "https://one.example/")
+        #expect(try W3C.JSONLD.Context.Active().applying(.iri("b"), loader: loader).vocabulary == "https://two.example/")
+        #expect(W3C.JSONLD.Context.Loader.merging([]).load("a") == nil)
+        #expect(throws: W3C.JSONLD.Error.context("a")) {
+            try W3C.JSONLD.Context.Active().applying(.iri("a"))
+        }
+    }
+
+    @Test
+    func `a term without an id takes its IRI from the vocabulary`() throws {
+        let active = try `W3C.JSONLD.Context.Active Tests`.active(
+            #"{"@vocab":"https://schema.org/","date":{"@type":"https://schema.org/Date"}}"#
+        )
+        #expect(active.expand("date", at: .vocabulary) == "https://schema.org/date")
+    }
+
+    @Test
+    func `a scheme may hold digits, plus, minus and period`() throws {
+        let active = try `W3C.JSONLD.Context.Active Tests`.active(#"{"@base":"https://rule.law/apps/"}"#)
+        #expect(active.expand("a1+b-c.d:x", at: .document) == "a1+b-c.d:x")
+    }
+}
+
 extension `W3C.JSONLD.Context.Active Tests`.Test.`Edge Case` {
 
     @Test

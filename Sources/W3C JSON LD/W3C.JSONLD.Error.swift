@@ -2,7 +2,7 @@ public import W3C
 
 extension W3C.JSONLD {
 
-    public enum Error: Swift.Error, Sendable, Equatable {
+    public enum Error: Swift.Error, Equatable {
 
         case json(IETF.RFC.`8259`.Error)
 
@@ -17,3 +17,5 @@ extension W3C.JSONLD {
         case recursion(String)
     }
 }
+
+extension W3C.JSONLD.Error: Swift.Hashable {}

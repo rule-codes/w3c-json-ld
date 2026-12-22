@@ -66,7 +66,54 @@ extension `W3C.JSONLD.Node Tests`.Test.Unit {
     }
 }
 
+extension `W3C.JSONLD.Node Tests`.Test.Unit {
+
+    @Test
+    func `compaction reaches ids, lists and the nodes in them`() throws {
+        let document = try W3C.JSONLD.Document(
+            parsing: Array(
+                #"{"@id":"https://rule.law/a","http://schema.org/steps":{"@list":[{"@id":"https://rule.law/b"},"x"]}}"#.utf8
+            )
+        )
+        let compacted = try document.compacted(
+            to: .definition(.init(vocabulary: "http://schema.org/", terms: [.init("law", id: "https://rule.law/", prefix: true)]))
+        )
+        #expect(compacted.nodes.first?.id == "law:a")
+        #expect(compacted.nodes.first?["steps"].first?.list?.first?.node?.id == "law:b")
+    }
+
+    @Test
+    func `compaction writes every node of a graph against the one context`() throws {
+        let document = try W3C.JSONLD.Document(
+            parsing: Array(#"[{"@type":"http://schema.org/A"},{"@type":"http://schema.org/B"}]"#.utf8)
+        )
+        #expect(
+            `W3C.JSONLD.Node Tests`.text(try document.compacted(to: .vocabulary("http://schema.org/")))
+                == #"{"@context":{"@vocab":"http://schema.org/"},"@graph":[{"@type":"A"},{"@type":"B"}]}"#
+        )
+    }
+
+    @Test
+    func `a list term does not wrap a value that is already a list`() throws {
+        let document = try `W3C.JSONLD.Node Tests`.expanded(
+            #"{"@context":{"steps":{"@id":"https://schema.org/steps","@container":"@list"}},"steps":{"@list":["a"]}}"#
+        )
+        #expect(`W3C.JSONLD.Node Tests`.text(document) == #"{"https://schema.org/steps":{"@list":["a"]}}"#)
+    }
+}
+
 extension `W3C.JSONLD.Node Tests`.Test.`Edge Case` {
+
+    @Test
+    func `what only looks like a keyword expands to no IRI and is kept as written`() throws {
+        let document = try `W3C.JSONLD.Node Tests`.expanded(
+            #"{"@context":{"@vocab":"@v","id":"@id","to":{"@id":"https://a/to","@type":"@id"},"kind":{"@id":"https://a/kind","@type":"@vocab"},"odd":{"@id":"https://a/odd","@type":"@t"}},"@id":"@i","to":"@r","kind":"@k","odd":"o","https://a/x":{"@value":"x","@type":"@y"},"https://a/n":{"id":"@j"}}"#
+        )
+        #expect(
+            `W3C.JSONLD.Node Tests`.text(document)
+                == #"{"@id":"@i","https://a/to":{"@id":"@r"},"https://a/kind":{"@id":"@k"},"https://a/odd":{"@value":"o","@type":"@t"},"https://a/x":{"@value":"x","@type":"@y"},"https://a/n":{"@id":"@j"}}"#
+        )
+    }
 
     @Test
     func `keys that expand to no IRI are dropped`() throws {

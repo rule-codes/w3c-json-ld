@@ -42,13 +42,13 @@ extension W3C.JSONLD.Value {
                 guard let literal = try W3C.JSONLD.Literal(object) else { return [] }
                 return [.literal(literal)]
             }
-            if keys.contains("@list") {
+            if let list = object["@list"] {
                 guard keys == ["@list"] else { throw .keyword("@list") }
-                return [.list(try Self.values(object["@list"] ?? .null))]
+                return [.list(try Self.values(list))]
             }
-            if keys.contains("@set") {
+            if let set = object["@set"] {
                 guard keys == ["@set"] else { throw .keyword("@set") }
-                return try Self.values(object["@set"] ?? .null)
+                return try Self.values(set)
             }
             return [.node(try W3C.JSONLD.Node(object))]
         }
