@@ -36,13 +36,29 @@ extension W3C.JSONLD.Document {
 extension W3C.JSONLD.Document {
 
     public init<Bytes: Swift.Collection<UInt8>>(parsing bytes: Bytes) throws(W3C.JSONLD.Error) {
-        let value: IETF.RFC.`8259`.Value
+        var value: IETF.RFC.`8259`.Value?
+        var failure: IETF.RFC.`8259`.Error?
+        _ = bytes.withContiguousStorageIfAvailable { units in
+            unsafe units.withMemoryRebound(to: Byte.self) { rebound in
+                do throws(IETF.RFC.`8259`.Error) {
+                    value = try IETF.RFC.`8259`.Decode.parse(unsafe rebound.span)
+                } catch {
+                    failure = error
+                }
+            }
+        }
+        if let failure { throw .json(failure) }
+        if let value {
+            try self.init(value)
+            return
+        }
+        let copied: IETF.RFC.`8259`.Value
         do throws(IETF.RFC.`8259`.Error) {
-            value = try IETF.RFC.`8259`.Decode.parse(bytes.map { Byte(bitPattern: $0) })
+            copied = try IETF.RFC.`8259`.Decode.parse(bytes.map { Byte(bitPattern: $0) })
         } catch {
             throw .json(error)
         }
-        try self.init(value)
+        try self.init(copied)
     }
 
     public init(_ value: IETF.RFC.`8259`.Value) throws(W3C.JSONLD.Error) {
