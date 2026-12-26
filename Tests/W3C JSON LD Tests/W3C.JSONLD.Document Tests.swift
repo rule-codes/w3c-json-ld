@@ -75,6 +75,15 @@ extension `W3C.JSONLD.Document Tests`.Test.Unit {
     }
 
     @Test
+    func `bytes that are not contiguous are read like contiguous ones`() throws {
+        let text = #"{"@type":"Thing","name":"a"}"#
+        #expect(
+            try W3C.JSONLD.Document(parsing: Array(text.utf8).lazy.map { $0 })
+                == `W3C.JSONLD.Document Tests`.parse(text)
+        )
+    }
+
+    @Test
     func `a document reads back as it was written`() throws {
         let text =
             #"{"@context":{"@vocab":"https://schema.org/","@language":"nl"},"@id":"_:b0","@type":"Book","name":"Wet","author":{"@type":"Person","name":"A"},"position":3,"free":true,"tags":{"@list":["a","b"]},"note":{"@value":"x","@language":"en"},"date":{"@value":"2026-11-10","@type":"Date"}}"#
