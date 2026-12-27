@@ -7,6 +7,9 @@ extension W3C.JSONLD.Value {
         term: W3C.JSONLD.Context.Term?,
         loader: W3C.JSONLD.Context.Loader
     ) throws(W3C.JSONLD.Error) -> Self {
+        if term?.type == "@json", literal == nil {
+            throw .unsupported("@json")
+        }
         switch self {
         case .node(let node):
             return .node(try node.expanded(in: active, loader: loader))
@@ -19,45 +22,58 @@ extension W3C.JSONLD.Value {
             return .list(expanded)
 
         case .literal(var literal):
-            if literal.isPlain, let string = literal.string {
-                switch term?.type {
-                case "@id":
-                    return .reference(active.expand(string, at: .document) ?? string)
-
-                case "@vocab":
-                    return .reference(active.expand(string, at: .vocabulary) ?? string)
-
-                case .some(let type):
-                    literal.type = type
-                    return .literal(literal)
-
-                case .none:
-                    if let language = term?.language ?? active.language {
-                        literal.language = language
-                    }
-                    return .literal(literal)
+            guard literal.isPlain else {
+                if let type = literal.type {
+                    literal.type = active.expand(type, at: .vocabulary) ?? type
                 }
+                return .literal(literal)
             }
-            if let type = literal.type {
-                literal.type = active.expand(type, at: .vocabulary) ?? type
+            switch term?.type {
+            case "@id":
+                if let string = literal.string {
+                    return .reference(active.expand(string, at: .document) ?? string)
+                }
+
+            case "@vocab":
+                if let string = literal.string {
+                    return .reference(active.expandRelative(string) ?? string)
+                }
+
+            case "@none", .none:
+                break
+
+            case .some(let type):
+                literal.type = type
+                return .literal(literal)
+            }
+            if literal.string != nil, let language = term?.language ?? active.language {
+                literal.language = language
             }
             return .literal(literal)
         }
     }
 
-    func compacted(to active: W3C.JSONLD.Context.Active) -> Self {
+    func compacted(to active: W3C.JSONLD.Context.Active, term: W3C.JSONLD.Context.Term?) -> Self {
         switch self {
         case .node(let node):
+            if let id = node.id, node.types.isEmpty, node.properties.isEmpty {
+                if term?.type == "@id" { return .string(active.compact(id, at: .document)) }
+                if term?.type == "@vocab" { return .string(active.compact(id, at: .vocabulary)) }
+            }
             return .node(node.compacted(to: active))
 
         case .list(let values):
-            return .list(values.map { $0.compacted(to: active) })
+            return .list(values.map { $0.compacted(to: active, term: term) })
 
         case .literal(var literal):
             if let type = literal.type {
-                literal.type = active.compact(type, at: .vocabulary)
+                if type == term?.type {
+                    literal.type = nil
+                } else {
+                    literal.type = active.compact(type, at: .vocabulary)
+                }
             }
-            if literal.language != nil, literal.language == active.language {
+            if let language = literal.language, language == term?.language ?? active.language, term?.type == nil {
                 literal.language = nil
             }
             return .literal(literal)

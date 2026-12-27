@@ -78,7 +78,12 @@ extension W3C.JSONLD.Node {
                 continue
 
             default:
-                self[key] += try W3C.JSONLD.Value.values(value)
+                let values = try W3C.JSONLD.Value.values(value)
+                if !values.isEmpty {
+                    self[key] += values
+                } else if value.array != nil || value["@set"] != nil, !properties.contains(where: { $0.key == key }) {
+                    properties.append(W3C.JSONLD.Node.Property(key, []))
+                }
             }
         }
     }

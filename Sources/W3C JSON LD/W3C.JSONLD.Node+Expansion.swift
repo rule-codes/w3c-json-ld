@@ -14,7 +14,7 @@ extension W3C.JSONLD.Node {
         if let id {
             result.id = active.expand(id, at: .document) ?? id
         }
-        result.types = types.compactMap { active.expand($0, at: .vocabulary) }
+        result.types = types.compactMap { active.expandRelative($0) }
         for property in properties {
             guard let key = active.expand(property.key, at: .vocabulary) else { continue }
             let term = active.terms[property.key]
@@ -26,13 +26,14 @@ extension W3C.JSONLD.Node {
 
             case "@type":
                 for value in property.values {
-                    if let value = value.literal?.string, let type = active.expand(value, at: .vocabulary) {
+                    if let value = value.literal?.string, let type = active.expandRelative(value) {
                         result.types.append(type)
                     }
                 }
 
             default:
-                guard !W3C.JSONLD.isKeyword(key), key.contains(":") else { continue }
+                guard !W3C.JSONLD.isKeyword(key) else { throw .unsupported(key) }
+                guard key.contains(":") else { continue }
                 var values: [W3C.JSONLD.Value] = []
                 for value in property.values {
                     values.append(try value.expanded(in: active, term: term, loader: loader))
@@ -40,7 +41,11 @@ extension W3C.JSONLD.Node {
                 if term?.container == "@list", !(values.count == 1 && values.first?.list != nil) {
                     values = [.list(values)]
                 }
-                result[key] += values
+                if !values.isEmpty {
+                    result[key] += values
+                } else if property.values.isEmpty, !result.properties.contains(where: { $0.key == key }) {
+                    result.properties.append(W3C.JSONLD.Node.Property(key, []))
+                }
             }
         }
         return result
@@ -52,7 +57,8 @@ extension W3C.JSONLD.Node {
         result.types = types.map { active.compact($0, at: .vocabulary) }
         for property in properties {
             let key = active.compact(property.key, at: .vocabulary)
-            result[key] += property.values.map { $0.compacted(to: active) }
+            let term = active.terms[key]
+            result[key] += property.values.map { $0.compacted(to: active, term: term) }
         }
         return result
     }

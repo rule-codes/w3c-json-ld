@@ -42,7 +42,8 @@ extension W3C.JSONLD.Context.Term {
 
     public var isPrefix: Bool {
         if let prefix { return prefix && id != nil }
-        guard isSimple, let last = id?.last else { return false }
+        guard isSimple, let id, let last = id.last else { return false }
+        if id.hasPrefix("_:") { return true }
         return W3C.JSONLD.Context.Term.delimiters.contains(last)
     }
 

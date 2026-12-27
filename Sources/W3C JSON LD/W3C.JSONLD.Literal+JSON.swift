@@ -64,8 +64,11 @@ extension W3C.JSONLD.Literal {
                 throw .keyword(key)
             }
         }
-        if type != nil, language != nil || direction != nil {
+        if let type, language != nil || direction != nil || type.hasPrefix("_:") || type.contains(" ") {
             throw .keyword("@type")
+        }
+        if language != nil, string == nil {
+            throw .keyword("@value")
         }
     }
 }

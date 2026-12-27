@@ -34,7 +34,8 @@ let package = Package(
             name: "W3C JSON LD Tests",
             dependencies: [
                 .target(name: "W3C JSON LD")
-            ]
+            ],
+            exclude: ["Fixtures"]
         ),
     ],
     swiftLanguageModes: [.v6]

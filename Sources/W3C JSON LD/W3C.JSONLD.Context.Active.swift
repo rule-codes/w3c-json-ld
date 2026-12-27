@@ -50,7 +50,8 @@ extension W3C.JSONLD.Context.Active {
             }
             return result
 
-        case .iri(let iri):
+        case .iri(let reference):
+            let iri = resolve(reference)
             guard !visited.contains(iri), visited.count < Self.limit else {
                 throw .recursion(iri)
             }
@@ -72,7 +73,7 @@ extension W3C.JSONLD.Context.Active {
             result.base = resolve(base)
         }
         if let vocabulary = definition.vocabulary {
-            result.vocabulary = result.expand(vocabulary, at: .vocabulary) ?? vocabulary
+            result.vocabulary = result.expandRelative(vocabulary) ?? vocabulary
         }
         if let language = definition.language {
             result.language = language
@@ -99,12 +100,19 @@ extension W3C.JSONLD.Context.Active {
         guard !defining.contains(name) else { throw .recursion(name) }
         defining.insert(name)
         var resolved = term
+        let ignored = [name, term.id ?? name].contains {
+            W3C.JSONLD.looksLikeKeyword($0) && !W3C.JSONLD.isKeyword($0)
+        }
+        if ignored {
+            defined.insert(name)
+            return
+        }
         let isNull = term.id == nil && term.type == nil && term.container == nil && term.language == nil
         if !isNull {
             let source = term.id ?? name
             if W3C.JSONLD.isKeyword(source) {
                 resolved.id = source
-            } else if let colon = source.firstIndex(of: ":") {
+            } else if let colon = source.firstIndex(of: ":"), colon != source.startIndex {
                 let prefix = String(source[..<colon])
                 let suffix = source[source.index(after: colon)...]
                 if prefix != name, local[prefix] != nil {
@@ -118,12 +126,18 @@ extension W3C.JSONLD.Context.Active {
             } else if source != name, local[source] != nil {
                 try define(source, local: local, defined: &defined, defining: &defining)
                 resolved.id = terms[source]?.id
+            } else if source != name, let known = terms[source] {
+                resolved.id = known.id
             } else if let vocabulary {
                 resolved.id = vocabulary + source
             } else {
                 resolved.id = source
             }
             if let type = term.type, !W3C.JSONLD.isKeyword(type) {
+                let prefix = String(type.prefix { $0 != ":" })
+                if prefix != name, local[prefix] != nil {
+                    try define(prefix, local: local, defined: &defined, defining: &defining)
+                }
                 resolved.type = expand(type, at: .vocabulary) ?? type
             }
         }
@@ -159,8 +173,13 @@ extension W3C.JSONLD.Context.Active {
         return value
     }
 
+    func expandRelative(_ value: String) -> String? {
+        expand(value, at: .vocabulary).map(resolve)
+    }
+
     func resolve(_ value: String) -> String {
-        guard !W3C.JSONLD.isAbsolute(value), let base else { return value }
+        guard !W3C.JSONLD.isAbsolute(value), !W3C.JSONLD.isKeyword(value), !value.hasPrefix("_:"), let base
+        else { return value }
         do throws(IETF.RFC.`3986`.Error) {
             return try IETF.RFC.`3986`.URI(base).resolve(value).value
         } catch {

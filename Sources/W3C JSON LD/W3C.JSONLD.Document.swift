@@ -48,36 +48,39 @@ extension W3C.JSONLD.Document {
         }
     }
 
-    public func expanded(loader: W3C.JSONLD.Context.Loader = .none) throws(W3C.JSONLD.Error) -> Self {
-        var active = W3C.JSONLD.Context.Active()
+    public func expanded(
+        base: String? = nil,
+        loader: W3C.JSONLD.Context.Loader = .none
+    ) throws(W3C.JSONLD.Error) -> Self {
+        var active = W3C.JSONLD.Context.Active(base: base)
         if let context {
             active = try active.applying(context, loader: loader)
         }
-        switch body {
-        case .node(let node):
-            return Self(try node.expanded(in: active, loader: loader))
-
-        case .graph(let nodes):
-            var expanded: [W3C.JSONLD.Node] = []
-            for node in nodes {
-                expanded.append(try node.expanded(in: active, loader: loader))
+        var expanded: [W3C.JSONLD.Node] = []
+        for node in nodes {
+            let node = try node.expanded(in: active, loader: loader)
+            if !node.types.isEmpty || !node.properties.isEmpty {
+                expanded.append(node)
             }
-            return Self(graph: expanded)
         }
+        if case .node = body, let node = expanded.first {
+            return Self(node)
+        }
+        return Self(graph: expanded)
     }
 
     public func compacted(
         to context: W3C.JSONLD.Context,
+        base: String? = nil,
         loader: W3C.JSONLD.Context.Loader = .none
     ) throws(W3C.JSONLD.Error) -> Self {
-        let expanded = try expanded(loader: loader)
-        let active = try W3C.JSONLD.Context.Active().applying(context, loader: loader)
-        switch expanded.body {
-        case .node(let node):
-            return Self(node.compacted(to: active), context: context)
-
-        case .graph(let nodes):
-            return Self(graph: nodes.map { $0.compacted(to: active) }, context: context)
+        let expanded = try expanded(base: base, loader: loader)
+        let active = try W3C.JSONLD.Context.Active(base: base).applying(context, loader: loader)
+        let nodes = expanded.nodes.map { $0.compacted(to: active) }
+        let written: W3C.JSONLD.Context? = context == .definition(.init()) ? nil : context
+        guard nodes.count > 1 else {
+            return Self(nodes.first ?? W3C.JSONLD.Node(), context: written)
         }
+        return Self(graph: nodes, context: written)
     }
 }

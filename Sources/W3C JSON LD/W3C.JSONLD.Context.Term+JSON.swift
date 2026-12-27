@@ -34,6 +34,9 @@ extension W3C.JSONLD.Context.Term {
         case .string(let id):
             self.init(name, id: id)
 
+        case .object(let object) where object["@id"] == .null:
+            self.init(name, id: nil)
+
         case .object(let object):
             self.init(name, id: nil)
             for (key, value) in object {
