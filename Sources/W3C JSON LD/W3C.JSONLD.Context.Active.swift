@@ -58,7 +58,7 @@ extension W3C.JSONLD.Context.Active {
                 throw .context(iri)
             }
             visited.append(iri)
-            defer { visited.removeLast() }
+            defer { _ = visited.popLast() }
             return try applying(loaded, loader: loader, visited: &visited)
 
         case .definition(let definition):
@@ -129,7 +129,6 @@ extension W3C.JSONLD.Context.Active {
         }
         terms[name] = resolved
         defined.insert(name)
-        defining.remove(name)
     }
 }
 

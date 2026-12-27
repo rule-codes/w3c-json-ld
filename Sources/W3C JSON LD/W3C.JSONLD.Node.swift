@@ -35,7 +35,7 @@ extension W3C.JSONLD.Node {
         set {
             if let index = properties.firstIndex(where: { $0.key == key }) {
                 if newValue.isEmpty {
-                    properties.remove(at: index)
+                    properties.removeAll { $0.key == key }
                 } else {
                     properties[index].values = newValue
                 }
@@ -43,5 +43,14 @@ extension W3C.JSONLD.Node {
                 properties.append(Property(key, newValue))
             }
         }
+    }
+}
+
+extension W3C.JSONLD.Node {
+
+    func under(_ outer: W3C.JSONLD.Context) -> Self {
+        var node = self
+        node.context = if let context { .list([outer, context]) } else { outer }
+        return node
     }
 }

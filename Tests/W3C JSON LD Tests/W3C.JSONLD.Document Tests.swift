@@ -77,10 +77,8 @@ extension `W3C.JSONLD.Document Tests`.Test.Unit {
     @Test
     func `bytes that are not contiguous are read like contiguous ones`() throws {
         let text = #"{"@type":"Thing","name":"a"}"#
-        #expect(
-            try W3C.JSONLD.Document(parsing: Array(text.utf8).lazy.map { $0 })
-                == `W3C.JSONLD.Document Tests`.parse(text)
-        )
+        let bytes = Array(text.utf8.reversed()).reversed() as ReversedCollection<[UInt8]>
+        #expect(try W3C.JSONLD.Document(parsing: bytes) == `W3C.JSONLD.Document Tests`.parse(text))
     }
 
     @Test
@@ -228,5 +226,109 @@ extension `W3C.JSONLD.Document Tests`.Test.`Edge Case` {
             Issue.record("malformed JSON should fail as JSON")
             return
         }
+    }
+}
+
+extension `W3C.JSONLD.Document Tests`.Test.Unit {
+
+    @Test
+    func `a document's context is written before the context of its one node`() {
+        let node = W3C.JSONLD.Node(types: ["A"], context: .vocabulary("https://a.example/"))
+        #expect(
+            `W3C.JSONLD.Document Tests`.text(W3C.JSONLD.Document(node, context: .iri("https://schema.org")))
+                == #"{"@context":["https://schema.org",{"@vocab":"https://a.example/"}],"@type":"A"}"#
+        )
+    }
+
+    @Test
+    func `nodes under different contexts keep their own context after that of their type`() {
+        struct A: W3C.JSONLD.Representable {
+            static var context: W3C.JSONLD.Context { .iri("https://schema.org") }
+            var node: W3C.JSONLD.Node { W3C.JSONLD.Node(types: ["A"], context: .vocabulary("https://a.example/")) }
+        }
+        struct B: W3C.JSONLD.Representable {
+            static var context: W3C.JSONLD.Context { .null }
+            var node: W3C.JSONLD.Node { W3C.JSONLD.Node(types: ["B"]) }
+        }
+        #expect(
+            `W3C.JSONLD.Document Tests`.text(W3C.JSONLD.Document(graph: A(), B()))
+                == #"{"@graph":[{"@context":["https://schema.org",{"@vocab":"https://a.example/"}],"@type":"A"},{"@context":null,"@type":"B"}]}"#
+        )
+    }
+
+    @Test
+    func `typed and marked values read back as they were written`() throws {
+        let text =
+            #"{"@context":[null,{"@vocab":"https://schema.org/"}],"@type":["A","B"],"n":{"@value":1.50,"@type":"T"},"b":{"@value":true,"@type":"T"},"l":{"@list":[1,{"@type":"C"}]}}"#
+        let document = try `W3C.JSONLD.Document Tests`.parse(text)
+        #expect(`W3C.JSONLD.Document Tests`.text(document) == text)
+    }
+
+    @Test
+    func `a term with an IRI alone is written as text and an empty one as null`() {
+        let context = W3C.JSONLD.Context.definition(
+            .init(terms: [.init("a", id: "https://a.example/"), .init("b", id: nil), .init("c", id: nil, prefix: true)])
+        )
+        #expect(
+            `W3C.JSONLD.Document Tests`.text(W3C.JSONLD.Document(graph: [], context: context))
+                == #"{"@context":{"a":"https://a.example/","b":null,"c":{"@prefix":true}},"@graph":[]}"#
+        )
+    }
+
+    @Test
+    func `version 1.1 is accepted and not kept`() throws {
+        let document = try `W3C.JSONLD.Document Tests`.parse(#"{"@context":{"@version":1.1,"@vocab":"https://schema.org/"}}"#)
+        #expect(document.context == .vocabulary("https://schema.org/"))
+    }
+
+    @Test
+    func `nulls in a graph are left out and nested arrays are read in order`() throws {
+        let document = try `W3C.JSONLD.Document Tests`.parse(#"{"@graph":[null,{"@type":"A"},[{"@type":"B"}]]}"#)
+        #expect(document.nodes.map(\.types) == [["A"], ["B"]])
+        #expect(document.context == nil)
+    }
+}
+
+extension `W3C.JSONLD.Document Tests`.Test.`Edge Case` {
+
+    @Test(arguments: [
+        (#"{"@context":{"@base":3}}"#, "@base"),
+        (#"{"@context":{"@vocab":3}}"#, "@vocab"),
+        (#"{"@context":{"@language":3}}"#, "@language"),
+        (#"{"@context":{"@version":1.0}}"#, "@version"),
+        (#"{"@context":{"a":{"@id":3}}}"#, "@id"),
+        (#"{"@context":{"a":{"@type":3}}}"#, "@type"),
+        (#"{"@context":{"a":{"@language":3}}}"#, "@language"),
+        (#"{"@context":{"a":{"@prefix":3}}}"#, "@prefix"),
+        (#"{"@context":{"a":{}}}"#, "a"),
+        (#"{"@context":{"a":3}}"#, "a"),
+        (#"{"@type":3}"#, "@type"),
+        (#"{"@graph":[3]}"#, "@graph"),
+        (#"{"a":{"@value":"x","name":"y"}}"#, "name"),
+        (#"{"a":{"@value":"x","@type":"T","@direction":"ltr"}}"#, "@type"),
+        (#"{"a":{"@list":[],"name":"y"}}"#, "@list"),
+        (#"{"a":{"@set":[],"name":"y"}}"#, "@set"),
+    ])
+    func `keywords with a value they may not have are refused`(text: String, keyword: String) {
+        #expect(`W3C.JSONLD.Document Tests`.reading(text) == .keyword(keyword))
+    }
+
+    @Test
+    func `an index beside a value is refused as unsupported`() {
+        #expect(`W3C.JSONLD.Document Tests`.reading(#"{"a":{"@value":"x","@index":"i"}}"#) == .unsupported("@index"))
+    }
+
+    @Test
+    func `malformed JSON is refused alike in bytes that are not contiguous`() throws {
+        let text = #"{"a":}"#
+        let bytes = Array(text.utf8.reversed()).reversed() as ReversedCollection<[UInt8]>
+        let expected = try #require(`W3C.JSONLD.Document Tests`.reading(text))
+        #expect(throws: expected) { try W3C.JSONLD.Document(parsing: bytes) }
+    }
+
+    @Test
+    func `a node holds no literal and a literal holds its text`() {
+        #expect(W3C.JSONLD.Value.reference("a").literal == nil)
+        #expect(W3C.JSONLD.Value.string("x").literal?.string == "x")
     }
 }

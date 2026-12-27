@@ -9,18 +9,7 @@ extension W3C.JSONLD.Document {
     public var value: IETF.RFC.`8259`.Value {
         switch body {
         case .node(let node):
-            var node = node
-            switch (context, node.context) {
-            case (.some(let outer), .some(let inner)):
-                node.context = .list([outer, inner])
-
-            case (.some(let outer), .none):
-                node.context = outer
-
-            case (.none, _):
-                break
-            }
-            return node.value
+            return if let context { node.under(context).value } else { node.value }
 
         case .graph(let nodes):
             var members: [(key: String, value: IETF.RFC.`8259`.Value)] = []
@@ -36,29 +25,34 @@ extension W3C.JSONLD.Document {
 extension W3C.JSONLD.Document {
 
     public init<Bytes: Swift.Collection<UInt8>>(parsing bytes: Bytes) throws(W3C.JSONLD.Error) {
-        var value: IETF.RFC.`8259`.Value?
-        var failure: IETF.RFC.`8259`.Error?
-        _ = bytes.withContiguousStorageIfAvailable { units in
-            unsafe units.withMemoryRebound(to: Byte.self) { rebound in
-                do throws(IETF.RFC.`8259`.Error) {
-                    value = try IETF.RFC.`8259`.Decode.parse(unsafe rebound.span)
-                } catch {
-                    failure = error
-                }
-            }
+        let contiguous = bytes.withContiguousStorageIfAvailable { units in
+            let units = unsafe units.span
+            return units.bytes { Self.read($0) }
         }
-        if let failure { throw .json(failure) }
-        if let value {
+        if let contiguous {
+            try self.init(contiguous)
+        } else {
+            let copied = bytes.map { Byte(bitPattern: $0) }
+            try self.init(Self.read(copied.span))
+        }
+    }
+
+    init(_ result: Result<IETF.RFC.`8259`.Value, IETF.RFC.`8259`.Error>) throws(W3C.JSONLD.Error) {
+        switch result {
+        case .success(let value):
             try self.init(value)
-            return
-        }
-        let copied: IETF.RFC.`8259`.Value
-        do throws(IETF.RFC.`8259`.Error) {
-            copied = try IETF.RFC.`8259`.Decode.parse(bytes.map { Byte(bitPattern: $0) })
-        } catch {
+
+        case .failure(let error):
             throw .json(error)
         }
-        try self.init(copied)
+    }
+
+    static func read(_ bytes: borrowing Swift.Span<Byte>) -> Result<IETF.RFC.`8259`.Value, IETF.RFC.`8259`.Error> {
+        do throws(IETF.RFC.`8259`.Error) {
+            return .success(try IETF.RFC.`8259`.Decode.parse(bytes))
+        } catch {
+            return .failure(error)
+        }
     }
 
     public init(_ value: IETF.RFC.`8259`.Value) throws(W3C.JSONLD.Error) {

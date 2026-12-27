@@ -132,3 +132,90 @@ extension `W3C.JSONLD.Node Tests`.Test.`Edge Case` {
         #expect(node["missing"].isEmpty)
     }
 }
+
+extension `W3C.JSONLD.Node Tests`.Test.Unit {
+
+    @Test
+    func `compaction shortens the type of a value and drops the context's own language`() throws {
+        let document = try W3C.JSONLD.Document(
+            parsing: Array(
+                #"{"https://schema.org/date":{"@value":"2026","@type":"https://schema.org/Date"},"https://schema.org/name":[{"@value":"Wet","@language":"nl"},{"@value":"Law","@language":"en"}]}"#.utf8
+            )
+        )
+        let context = W3C.JSONLD.Context.definition(.init(vocabulary: "https://schema.org/", language: try .init("nl")))
+        #expect(
+            `W3C.JSONLD.Node Tests`.text(try document.compacted(to: context))
+                == #"{"@context":{"@vocab":"https://schema.org/","@language":"nl"},"date":{"@value":"2026","@type":"Date"},"name":["Wet",{"@value":"Law","@language":"en"}]}"#
+        )
+    }
+
+    @Test
+    func `the type of a value expands against the vocabulary and a typed value takes no language`() throws {
+        let document = try `W3C.JSONLD.Node Tests`.expanded(
+            #"{"@context":{"@vocab":"https://schema.org/","@language":"nl"},"date":{"@value":"2026","@type":"Date"},"free":true}"#
+        )
+        #expect(
+            `W3C.JSONLD.Node Tests`.text(document)
+                == #"{"https://schema.org/date":{"@value":"2026","@type":"https://schema.org/Date"},"https://schema.org/free":true}"#
+        )
+    }
+
+    @Test
+    func `two names of one IRI expand to one property`() throws {
+        let document = try `W3C.JSONLD.Node Tests`.expanded(
+            #"{"@context":{"a":"https://schema.org/name","b":"https://schema.org/name"},"a":"x","b":"y"}"#
+        )
+        #expect(`W3C.JSONLD.Node Tests`.text(document) == #"{"https://schema.org/name":["x","y"]}"#)
+    }
+
+    @Test
+    func `every node of a graph expands against the one context`() throws {
+        let document = try `W3C.JSONLD.Node Tests`.expanded(
+            #"{"@context":{"@vocab":"https://schema.org/"},"@graph":[{"@type":"A"},{"@type":"B"}]}"#
+        )
+        #expect(
+            `W3C.JSONLD.Node Tests`.text(document)
+                == #"{"@graph":[{"@type":"https://schema.org/A"},{"@type":"https://schema.org/B"}]}"#
+        )
+    }
+
+    @Test
+    func `a list term wraps several values of which one is a list`() throws {
+        let document = try `W3C.JSONLD.Node Tests`.expanded(
+            #"{"@context":{"steps":{"@id":"https://schema.org/steps","@container":"@list"}},"steps":["a",{"@list":["b"]}]}"#
+        )
+        #expect(
+            `W3C.JSONLD.Node Tests`.text(document) == #"{"https://schema.org/steps":{"@list":["a",{"@list":["b"]}]}}"#
+        )
+    }
+}
+
+extension `W3C.JSONLD.Node Tests`.Test.`Edge Case` {
+
+    @Test
+    func `properties of a null term are dropped`() throws {
+        let document = try `W3C.JSONLD.Node Tests`.expanded(
+            #"{"@context":{"@vocab":"https://schema.org/","note":null},"note":"x","name":"A"}"#
+        )
+        #expect(`W3C.JSONLD.Node Tests`.text(document) == #"{"https://schema.org/name":"A"}"#)
+    }
+
+    @Test
+    func `an id beside an alias of it wins`() throws {
+        let document = try `W3C.JSONLD.Node Tests`.expanded(
+            #"{"@context":{"id":"@id"},"id":"https://b.example/","@id":"https://a.example/"}"#
+        )
+        #expect(`W3C.JSONLD.Node Tests`.text(document) == #"{"@id":"https://a.example/"}"#)
+    }
+
+    @Test
+    func `an empty value removes every property of that name`() {
+        var node = W3C.JSONLD.Node(
+            properties: [.init("a", [.string("1")]), .init("b", [.string("2")]), .init("a", [.string("3")])]
+        )
+        node["a"] = []
+        #expect(node.properties == [.init("b", [.string("2")])])
+        node["c"] = []
+        #expect(node.properties.map(\.key) == ["b"])
+    }
+}

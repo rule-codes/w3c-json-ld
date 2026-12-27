@@ -31,19 +31,11 @@ extension W3C.JSONLD.Document {
 
     public init<each Value: W3C.JSONLD.Representable>(graph values: repeat each Value) {
         var contexts: [W3C.JSONLD.Context] = []
+        repeat contexts.append((each Value).context)
+        let shared = contexts.first.flatMap { first in contexts.allSatisfy { $0 == first } ? first : nil }
         var nodes: [W3C.JSONLD.Node] = []
-        for value in repeat each values {
-            contexts.append(type(of: value).context)
-            nodes.append(value.node)
-        }
-        if let first = contexts.first, contexts.allSatisfy({ $0 == first }) {
-            self.init(graph: nodes, context: first)
-        } else {
-            for index in nodes.indices {
-                nodes[index].context = contexts[index]
-            }
-            self.init(graph: nodes)
-        }
+        repeat nodes.append(shared == nil ? (each values).node.under((each Value).context) : (each values).node)
+        self.init(graph: nodes, context: shared)
     }
 }
 
