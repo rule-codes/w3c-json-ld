@@ -55,14 +55,22 @@ extension `W3C.JSONLD.Suite Tests` {
         } ?? []
     }
 
-    static let all: [Case] = (try? cases("expand") + cases("compact")) ?? []
+    static let all: [Case] = {
+        do {
+            return try cases("expand") + cases("compact")
+        } catch {
+            return []
+        }
+    }()
 
     static let loader = W3C.JSONLD.Context.Loader { iri in
-        guard iri.hasPrefix(published),
-            let value = try? json(String(iri.dropFirst(published.count))),
-            let context = value["@context"]
-        else { return nil }
-        return try? W3C.JSONLD.Context(context)
+        guard iri.hasPrefix(published) else { return nil }
+        do {
+            guard let context = try json(String(iri.dropFirst(published.count)))["@context"] else { return nil }
+            return try W3C.JSONLD.Context(context)
+        } catch {
+            return nil
+        }
     }
 
     static func context(_ path: String) throws -> W3C.JSONLD.Context? {
@@ -163,7 +171,13 @@ extension `W3C.JSONLD.Suite Tests` {
         return groups.flatMap { group in group.value.array?.compactMap(\.string) ?? [] }
     }
 
-    static let known = Set((try? differences()) ?? [])
+    static let known: Set<String> = {
+        do {
+            return Set(try differences())
+        } catch {
+            return []
+        }
+    }()
 }
 
 extension `W3C.JSONLD.Suite Tests`.Test.Integration {
