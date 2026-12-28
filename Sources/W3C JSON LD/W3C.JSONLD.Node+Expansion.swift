@@ -15,6 +15,7 @@ extension W3C.JSONLD.Node {
             result.id = active.expand(id, at: .document) ?? id
         }
         result.types = types.compactMap { active.expandRelative($0) }
+        var keys: Set<String> = []
         for property in properties {
             guard let key = active.expand(property.key, at: .vocabulary) else { continue }
             let term = active.terms[property.key]
@@ -43,7 +44,8 @@ extension W3C.JSONLD.Node {
                 }
                 if !values.isEmpty {
                     result[key] += values
-                } else if property.values.isEmpty, !result.properties.contains(where: { $0.key == key }) {
+                    keys.insert(key)
+                } else if property.values.isEmpty, keys.insert(key).inserted {
                     result.properties.append(W3C.JSONLD.Node.Property(key, []))
                 }
             }

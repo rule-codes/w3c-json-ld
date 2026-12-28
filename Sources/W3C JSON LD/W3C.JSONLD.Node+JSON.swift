@@ -47,6 +47,7 @@ extension W3C.JSONLD.Node {
 
     public init(_ object: IETF.RFC.`8259`.Object) throws(W3C.JSONLD.Error) {
         self.init()
+        var keys: Set<String> = []
         for (key, value) in object {
             switch key {
             case "@context":
@@ -81,7 +82,8 @@ extension W3C.JSONLD.Node {
                 let values = try W3C.JSONLD.Value.values(value)
                 if !values.isEmpty {
                     self[key] += values
-                } else if value.array != nil || value["@set"] != nil, !properties.contains(where: { $0.key == key }) {
+                    keys.insert(key)
+                } else if value.array != nil || value["@set"] != nil, keys.insert(key).inserted {
                     properties.append(W3C.JSONLD.Node.Property(key, []))
                 }
             }
