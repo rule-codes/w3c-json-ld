@@ -16,15 +16,15 @@ extension W3C.JSONLD {
         let target = parts(iri)
         let source = parts(base)
         guard !target.root.isEmpty, target.root == source.root else { return iri }
-        if target.path == source.path {
+        if target.segments == source.segments {
             if target.query == source.query {
                 if !target.fragment.isEmpty { return String(target.fragment) }
             } else if !target.query.isEmpty {
                 return String(target.query + target.fragment)
             }
         }
-        var targetSegments = target.path.split(separator: "/", omittingEmptySubsequences: false)
-        var sourceSegments = source.path.split(separator: "/", omittingEmptySubsequences: false)
+        var targetSegments = target.segments
+        var sourceSegments = source.segments
         if !sourceSegments.isEmpty { sourceSegments.removeLast() }
         while let first = sourceSegments.first, targetSegments.count > 1, targetSegments.first == first {
             sourceSegments.removeFirst()
@@ -42,7 +42,7 @@ extension W3C.JSONLD {
 
         var root: Substring
 
-        var path: Substring
+        var segments: [Substring]
 
         var query: Substring
 
@@ -71,6 +71,11 @@ extension W3C.JSONLD {
             root = rest[..<end]
             rest = rest[end...]
         }
-        return Parts(root: root, path: rest, query: query, fragment: fragment)
+        return Parts(
+            root: root,
+            segments: rest.split(separator: "/", omittingEmptySubsequences: false),
+            query: query,
+            fragment: fragment
+        )
     }
 }
