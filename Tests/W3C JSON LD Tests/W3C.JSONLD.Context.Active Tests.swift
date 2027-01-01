@@ -54,6 +54,22 @@ extension `W3C.JSONLD.Context.Active Tests`.Test.Unit {
     }
 
     @Test
+    func `a relative context is looked up from the document or context that names it, whatever its base`() throws {
+        let loader = W3C.JSONLD.Context.Loader { iri in
+            switch iri {
+            case "https://example.com/a/outer": .iri("b/inner")
+            case "https://example.com/a/b/inner": .vocabulary("https://schema.org/")
+            default: nil
+            }
+        }
+        let active = W3C.JSONLD.Context.Active(base: "https://example.com/a/document")
+        let based = try active.applying(.definition(.init(base: "https://other.example/")))
+        #expect(try based.applying(.iri("outer"), loader: loader).vocabulary == "https://schema.org/")
+        #expect(try based.applying(.iri("outer"), loader: loader).base == "https://other.example/")
+        #expect(try based.applying(.null).base == "https://example.com/a/document")
+    }
+
+    @Test
     func `remote contexts come only from the loader`() throws {
         let loader = W3C.JSONLD.Context.Loader { iri in
             iri == "https://schema.org" ? .vocabulary("http://schema.org/") : nil

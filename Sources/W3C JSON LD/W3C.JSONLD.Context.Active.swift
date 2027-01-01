@@ -13,11 +13,14 @@ extension W3C.JSONLD.Context {
 
         public var terms: [String: Term]
 
+        var location: String?
+
         public init(base: String? = nil) {
             self.base = base
             self.vocabulary = nil
             self.language = nil
             self.terms = [:]
+            self.location = base
         }
     }
 }
@@ -41,7 +44,7 @@ extension W3C.JSONLD.Context.Active {
     ) throws(W3C.JSONLD.Error) -> Self {
         switch context {
         case .null:
-            return Self(base: base)
+            return Self(base: location)
 
         case .list(let contexts):
             var result = self
@@ -51,7 +54,7 @@ extension W3C.JSONLD.Context.Active {
             return result
 
         case .iri(let reference):
-            let iri = resolve(reference)
+            let iri = Self.resolve(reference, against: location)
             guard !visited.contains(iri), visited.count < Self.limit else {
                 throw .recursion(iri)
             }
@@ -60,7 +63,11 @@ extension W3C.JSONLD.Context.Active {
             }
             visited.append(iri)
             defer { _ = visited.popLast() }
-            return try applying(loaded, loader: loader, visited: &visited)
+            var result = self
+            result.location = iri
+            result = try result.applying(loaded, loader: loader, visited: &visited)
+            result.location = location
+            return result
 
         case .definition(let definition):
             return try applying(definition)
@@ -178,6 +185,10 @@ extension W3C.JSONLD.Context.Active {
     }
 
     func resolve(_ value: String) -> String {
+        Self.resolve(value, against: base)
+    }
+
+    static func resolve(_ value: String, against base: String?) -> String {
         guard !W3C.JSONLD.isAbsolute(value), !W3C.JSONLD.isKeyword(value), !value.hasPrefix("_:"), let base
         else { return value }
         do throws(IETF.RFC.`3986`.Error) {
