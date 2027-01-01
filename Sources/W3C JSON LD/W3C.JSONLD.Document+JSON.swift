@@ -2,7 +2,7 @@ public import W3C
 
 extension W3C.JSONLD.Document {
 
-    public var bytes: [UInt8] {
+    public var bytes: [Byte] {
         IETF.RFC.`8259`.Encode.encode(value)
     }
 
