@@ -19,6 +19,10 @@ extension `W3C.JSONLD.Node Tests` {
     static func text(_ document: W3C.JSONLD.Document) -> String {
         String(decoding: document.bytes, as: UTF8.self)
     }
+
+    static func text(_ value: IETF.RFC.`8259`.Value) -> String {
+        String(decoding: IETF.RFC.`8259`.Encode.encode(value), as: UTF8.self)
+    }
 }
 
 extension `W3C.JSONLD.Node Tests`.Test.Unit {
@@ -75,8 +79,12 @@ extension `W3C.JSONLD.Node Tests`.Test.Unit {
                 #"{"@id":"https://rule.law/a","http://schema.org/steps":{"@list":[{"@id":"https://rule.law/b"},"x"]}}"#.utf8
             )
         )
-        let compacted = try document.compacted(
-            to: .definition(.init(vocabulary: "http://schema.org/", terms: [.init("law", id: "https://rule.law/", prefix: true)]))
+        let compacted = try W3C.JSONLD.Document(
+            document.compacted(
+                to: .definition(
+                    .init(vocabulary: "http://schema.org/", terms: [.init("law", id: "https://rule.law/", prefix: true)])
+                )
+            )
         )
         #expect(compacted.nodes.first?.id == "law:a")
         #expect(compacted.nodes.first?["steps"].first?.list?.first?.node?.id == "law:b")
@@ -105,13 +113,13 @@ extension `W3C.JSONLD.Node Tests`.Test.Unit {
 extension `W3C.JSONLD.Node Tests`.Test.`Edge Case` {
 
     @Test
-    func `what only looks like a keyword expands to no IRI and is kept as written`() throws {
+    func `what only looks like a keyword expands to no IRI`() throws {
         let document = try `W3C.JSONLD.Node Tests`.expanded(
-            #"{"@context":{"@vocab":"@v","id":"@id","to":{"@id":"https://a/to","@type":"@id"},"kind":{"@id":"https://a/kind","@type":"@vocab"},"odd":{"@id":"https://a/odd","@type":"@t"}},"@id":"@i","to":"@r","kind":"@k","odd":"o","https://a/x":{"@value":"x","@type":"@y"},"https://a/n":{"id":"@j"}}"#
+            #"{"@context":{"@vocab":"@v","id":"@id","to":{"@id":"https://a/to","@type":"@id"},"kind":{"@id":"https://a/kind","@type":"@vocab"},"odd":"https://a/odd"},"@id":"@i","to":"@r","kind":"@k","odd":"o","https://a/x":{"@value":"x","@type":"@y"},"https://a/n":{"id":"@j"}}"#
         )
         #expect(
             `W3C.JSONLD.Node Tests`.text(document)
-                == #"{"@id":"@i","https://a/to":{"@id":"@r"},"https://a/kind":{"@id":"@k"},"https://a/odd":{"@value":"o","@type":"@t"},"https://a/x":{"@value":"x","@type":"@y"},"https://a/n":{"@id":"@j"}}"#
+                == #"{"https://a/to":{},"https://a/kind":{},"https://a/odd":"o","https://a/x":"x","https://a/n":{}}"#
         )
     }
 
@@ -201,13 +209,12 @@ extension `W3C.JSONLD.Node Tests`.Test.`Edge Case` {
     }
 
     @Test
-    func `an id beside an alias of it wins`() throws {
-        let document = try `W3C.JSONLD.Node Tests`.expanded(
-            #"{"@context":{"id":"@id"},"id":"https://b.example/","@id":"https://a.example/","https://schema.org/name":"A"}"#
-        )
-        #expect(
-            `W3C.JSONLD.Node Tests`.text(document) == #"{"@id":"https://a.example/","https://schema.org/name":"A"}"#
-        )
+    func `an id beside an alias of it is refused`() {
+        #expect(throws: W3C.JSONLD.Error.keyword("@id")) {
+            try `W3C.JSONLD.Node Tests`.expanded(
+                #"{"@context":{"id":"@id"},"id":"https://b.example/","@id":"https://a.example/","https://schema.org/name":"A"}"#
+            )
+        }
     }
 
     @Test
@@ -265,12 +272,32 @@ extension `W3C.JSONLD.Node Tests`.Test.Unit {
     }
 
     @Test(arguments: [
-        (#"{"@context":{"a":"@nest"},"a":{"https://a.example/n":"v"}}"#, "@nest"),
-        (#"{"@context":{"g":"@graph"},"g":[]}"#, "@graph"),
-        (#"{"@context":{"j":{"@id":"https://a.example/j","@type":"@json"}},"j":{"k":1}}"#, "@json"),
+        (#"{"@context":{"a":"@nest"},"a":{"https://a.example/n":"v"}}"#, #"{"https://a.example/n":"v"}"#),
+        (
+            #"{"@context":{"j":{"@id":"https://a.example/j","@type":"@json"}},"j":{"k":[1,null]}}"#,
+            #"{"https://a.example/j":{"@value":{"k":[1,null]},"@type":"@json"}}"#
+        ),
+        (
+            #"{"@context":{"l":{"@id":"https://a.example/l","@container":"@language"}},"l":{"en":"x"}}"#,
+            #"{"https://a.example/l":{"@value":"x","@language":"en"}}"#
+        ),
+        (
+            #"{"@context":{"r":{"@reverse":"https://a.example/r"}},"@id":"https://a.example/a","r":{"@id":"https://a.example/b"}}"#,
+            #"{"@id":"https://a.example/a","@reverse":{"https://a.example/r":{"@id":"https://a.example/b"}}}"#
+        ),
     ])
-    func `what is not implemented is refused, not dropped`(text: String, keyword: String) {
-        #expect(throws: W3C.JSONLD.Error.unsupported(keyword)) { try `W3C.JSONLD.Node Tests`.expanded(text) }
+    func `containers, nesting, reverse properties and JSON literals expand`(text: String, expected: String) throws {
+        let document = try `W3C.JSONLD.Node Tests`.expanded(text)
+        #expect(`W3C.JSONLD.Node Tests`.text(document) == expected)
+    }
+
+    @Test
+    func `a protected term may not be redefined`() {
+        #expect(throws: W3C.JSONLD.Error.keyword("@protected")) {
+            try `W3C.JSONLD.Node Tests`.expanded(
+                #"{"@context":[{"@protected":true,"a":"https://a.example/a"},{"a":"https://a.example/b"}],"a":"v"}"#
+            )
+        }
     }
 
     @Test

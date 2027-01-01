@@ -53,6 +53,9 @@ extension W3C.JSONLD.Node {
             case "@context":
                 context = try W3C.JSONLD.Context(value)
 
+            case "@id" where value.isNull:
+                continue
+
             case "@id":
                 guard case .string(let id) = value else { throw .keyword("@id") }
                 self.id = id
@@ -72,10 +75,7 @@ extension W3C.JSONLD.Node {
                     throw .keyword("@type")
                 }
 
-            case _ where W3C.JSONLD.isKeyword(key):
-                throw .unsupported(key)
-
-            case _ where W3C.JSONLD.looksLikeKeyword(key):
+            case _ where W3C.JSONLD.looksLikeKeyword(key) && !W3C.JSONLD.isKeyword(key):
                 continue
 
             default:

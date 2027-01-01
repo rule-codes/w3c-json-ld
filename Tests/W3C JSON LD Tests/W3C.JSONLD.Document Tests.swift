@@ -191,20 +191,22 @@ extension `W3C.JSONLD.Document Tests`.Test.`Edge Case` {
     }
 
     @Test(arguments: [
-        (#"{"@reverse":{}}"#, "@reverse"),
-        (#"{"@included":[]}"#, "@included"),
-        (#"{"@nest":{}}"#, "@nest"),
-        (#"{"@index":"a"}"#, "@index"),
-        (#"{"a":{"@value":{"x":1},"@type":"@json"}}"#, "@json"),
-        (#"{"@id":"x","@graph":[]}"#, "@graph"),
-        (#"{"@context":{"@protected":true}}"#, "@protected"),
-        (#"{"@context":{"@import":"x"}}"#, "@import"),
-        (#"{"@context":{"@direction":"ltr"}}"#, "@direction"),
-        (#"{"@context":{"a":{"@id":"x","@container":"@index"}}}"#, "@container"),
-        (#"{"@context":{"a":{"@id":"x","@context":{}}}}"#, "@context"),
+        #"{"@reverse":{"a":{"@id":"b"}}}"#,
+        #"{"@included":{"@type":"A"}}"#,
+        #"{"@nest":{"a":"b"}}"#,
+        #"{"@index":"a"}"#,
+        #"{"a":{"@value":{"x":1},"@type":"@json"}}"#,
+        #"{"@id":"x","@graph":{"@type":"A"}}"#,
+        #"{"a":{"@value":"x","@index":"i"}}"#,
+        #"{"@context":{"@protected":true},"a":"b"}"#,
+        #"{"@context":{"@import":"x"},"a":"b"}"#,
+        #"{"@context":{"@direction":"ltr"},"a":"b"}"#,
+        #"{"@context":{"a":{"@id":"x","@container":"@index"}},"a":"b"}"#,
+        #"{"@context":{"a":{"@id":"x","@context":{}}},"a":"b"}"#,
     ])
-    func `keywords out of scope are refused as unsupported`(text: String, keyword: String) {
-        #expect(`W3C.JSONLD.Document Tests`.reading(text) == .unsupported(keyword))
+    func `a document with any keyword is read and written as it was`(text: String) throws {
+        let document = try `W3C.JSONLD.Document Tests`.parse(text)
+        #expect(`W3C.JSONLD.Document Tests`.text(document) == text)
     }
 
     @Test(arguments: [
@@ -276,9 +278,9 @@ extension `W3C.JSONLD.Document Tests`.Test.Unit {
     }
 
     @Test
-    func `version 1.1 is accepted and not kept`() throws {
+    func `version 1.1 is kept`() throws {
         let document = try `W3C.JSONLD.Document Tests`.parse(#"{"@context":{"@version":1.1,"@vocab":"https://schema.org/"}}"#)
-        #expect(document.context == .vocabulary("https://schema.org/"))
+        #expect(document.context == .definition(.init(vocabulary: "https://schema.org/", version: true)))
     }
 
     @Test
@@ -300,22 +302,14 @@ extension `W3C.JSONLD.Document Tests`.Test.`Edge Case` {
         (#"{"@context":{"a":{"@type":3}}}"#, "@type"),
         (#"{"@context":{"a":{"@language":3}}}"#, "@language"),
         (#"{"@context":{"a":{"@prefix":3}}}"#, "@prefix"),
-        (#"{"@context":{"a":{}}}"#, "a"),
         (#"{"@context":{"a":3}}"#, "a"),
         (#"{"@type":3}"#, "@type"),
         (#"{"@graph":[3]}"#, "@graph"),
         (#"{"a":{"@value":"x","name":"y"}}"#, "name"),
         (#"{"a":{"@value":"x","@type":"T","@direction":"ltr"}}"#, "@type"),
-        (#"{"a":{"@list":[],"name":"y"}}"#, "@list"),
-        (#"{"a":{"@set":[],"name":"y"}}"#, "@set"),
     ])
     func `keywords with a value they may not have are refused`(text: String, keyword: String) {
         #expect(`W3C.JSONLD.Document Tests`.reading(text) == .keyword(keyword))
-    }
-
-    @Test
-    func `an index beside a value is refused as unsupported`() {
-        #expect(`W3C.JSONLD.Document Tests`.reading(#"{"a":{"@value":"x","@index":"i"}}"#) == .unsupported("@index"))
     }
 
     @Test

@@ -20,6 +20,7 @@ extension `W3C.JSONLD.Suite Tests` {
         let refusal: String?
         let isOld: Bool
         let isNormative: Bool
+        let compactsArrays: Bool
 
         var name: String { "\(algorithm)\(id)" }
         var testDescription: String { name }
@@ -55,7 +56,8 @@ extension `W3C.JSONLD.Suite Tests` {
                     expandContext: entry["option"]?["expandContext"]?.string,
                     refusal: entry["expectErrorCode"]?.string,
                     isOld: ["processingMode", "specVersion"].contains { entry["option"]?[$0]?.string == "json-ld-1.0" },
-                    isNormative: entry["option"]?["normative"] != .bool(false)
+                    isNormative: entry["option"]?["normative"] != .bool(false),
+                    compactsArrays: entry["option"]?["compactArrays"] != .bool(false)
                 )
             }
         } ?? []
@@ -84,43 +86,19 @@ extension `W3C.JSONLD.Suite Tests` {
     }
 
     static func run(_ test: Case) throws -> Value {
-        var document = try W3C.JSONLD.Document(parsing: try bytes(test.input))
+        let document = try json(test.input)
         if test.algorithm == "compact" {
-            let context = try context(try #require(test.context)) ?? .definition(.init())
-            return try document.compacted(to: context, base: test.base, loader: loader).value
+            let context = try json(try #require(test.context))["@context"] ?? .object(IETF.RFC.`8259`.Object())
+            return try W3C.JSONLD.compacted(
+                document,
+                to: context,
+                base: test.base,
+                compactsArrays: test.compactsArrays,
+                loader: loader
+            )
         }
-        if let path = test.expandContext, let outer = try context(path) {
-            document.context = if let inner = document.context { .list([outer, inner]) } else { outer }
-        }
-        return .array(IETF.RFC.`8259`.Array(try document.expanded(base: test.base, loader: loader).nodes.map(expanded)))
-    }
-
-    static func expanded(_ node: W3C.JSONLD.Node) -> Value {
-        var members: [(key: String, value: Value)] = []
-        if let id = node.id {
-            members.append((key: "@id", value: .string(id)))
-        }
-        if !node.types.isEmpty {
-            members.append((key: "@type", value: .array(IETF.RFC.`8259`.Array(node.types.map { .string($0) }))))
-        }
-        for property in node.properties {
-            members.append((key: property.key, value: .array(IETF.RFC.`8259`.Array(property.values.map(expanded)))))
-        }
-        return .object(IETF.RFC.`8259`.Object(members))
-    }
-
-    static func expanded(_ value: W3C.JSONLD.Value) -> Value {
-        switch value {
-        case .node(let node):
-            return expanded(node)
-
-        case .list(let values):
-            return .object(IETF.RFC.`8259`.Object([(key: "@list", value: .array(IETF.RFC.`8259`.Array(values.map(expanded))))]))
-
-        case .literal(let literal):
-            guard literal.isPlain else { return value.value }
-            return .object(IETF.RFC.`8259`.Object([(key: "@value", value: value.value)]))
-        }
+        let outer = try test.expandContext.flatMap { try context($0) }
+        return try W3C.JSONLD.expanded(document, base: test.base, context: outer, loader: loader)
     }
 
     static func same(_ lhs: Value, _ rhs: Value, ordered: Bool = false) -> Bool {
@@ -161,9 +139,9 @@ extension `W3C.JSONLD.Suite Tests` {
 
     static func reason(_ error: any Swift.Error) -> Reason? {
         switch error as? W3C.JSONLD.Error {
-        case .unsupported(let keyword): .unread(keyword)
         case .keyword(let keyword): .refused(keyword)
-        case .context(let iri): refusal(of: iri)
+        case .recursion: .refused("recursion")
+        case .context(let iri): refusal(of: iri) ?? .refused("context")
         default: nil
         }
     }
@@ -192,8 +170,7 @@ extension `W3C.JSONLD.Suite Tests` {
     }
 
     static func meaning(_ document: Value, _ test: Case) throws -> Value {
-        let nodes = try W3C.JSONLD.Document(document).expanded(base: test.base, loader: loader).nodes
-        return .array(IETF.RFC.`8259`.Array(nodes.map(expanded)))
+        try W3C.JSONLD.expanded(document, base: test.base, loader: loader)
     }
 
     static func reason(_ test: Case, actual: Value, expected: Value) throws -> Reason {
@@ -217,10 +194,8 @@ extension `W3C.JSONLD.Suite Tests` {
             guard !same(actual, expected) else { return nil }
             return (try reason(test, actual: actual, expected: expected), "got \(actual) expected \(expected)")
         } catch {
-            let reason = reason(error)
-            if test.negative {
-                guard case .unread = reason else { return nil }
-            }
+            if test.negative { return nil }
+            let reason = test.isOld ? .old : reason(error)
             return (reason ?? .unexplained, "\(error)")
         }
     }
@@ -228,7 +203,6 @@ extension `W3C.JSONLD.Suite Tests` {
 
 extension `W3C.JSONLD.Suite Tests` {
     enum Reason: Hashable {
-        case unread(String)
         case refused(String)
         case accepted(String)
         case nested
@@ -241,17 +215,7 @@ extension `W3C.JSONLD.Suite Tests` {
         case unexplained
     }
 
-    static let expected: [Reason: Int] = [
-        .unread("@container"): 109, .unread("@context"): 68, .unread("@protected"): 42, .unread("@reverse"): 36,
-        .unread("@graph"): 26, .unread("@nest"): 22, .unread("@index"): 18, .unread("@json"): 18, .unread("@direction"): 16,
-        .unread("@included"): 13, .unread("@import"): 7, .unread("@value"): 5, .unread("@type"): 4, .unread("@propagate"): 3,
-        .unread("@set"): 2, .unread("@language"): 1,
-        .refused("@language"): 8, .refused("@list"): 2, .refused("@vocab"): 1, .refused("@base"): 1, .refused("prop1"): 1,
-        .accepted("invalid IRI mapping"): 4, .accepted("invalid term definition"): 4, .accepted("invalid type mapping"): 2,
-        .accepted("colliding keywords"): 1, .accepted("cyclic IRI mapping"): 1, .accepted("invalid keyword alias"): 1,
-        .accepted("IRI confused with prefix"): 1,
-        .nested: 8, .null: 3, .old: 11, .nonNormative: 1, .version: 6, .form: 36, .meaning: 4,
-    ]
+    static let expected: [Reason: Int] = [.old: 23]
 }
 
 extension `W3C.JSONLD.Suite Tests` {

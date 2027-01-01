@@ -9,5 +9,7 @@ extension W3C.JSONLD.Literal {
         case number(IETF.RFC.`8259`.Number)
 
         case bool(Bool)
+
+        case json(IETF.RFC.`8259`.Value)
     }
 }

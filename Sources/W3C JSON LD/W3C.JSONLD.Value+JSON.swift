@@ -42,12 +42,10 @@ extension W3C.JSONLD.Value {
                 guard let literal = try W3C.JSONLD.Literal(object) else { return [] }
                 return [.literal(literal)]
             }
-            if let list = object["@list"] {
-                guard keys == ["@list"] else { throw .keyword("@list") }
+            if let list = object["@list"], keys == ["@list"] {
                 return [.list(try Self.values(list))]
             }
-            if let set = object["@set"] {
-                guard keys == ["@set"] else { throw .keyword("@set") }
+            if let set = object["@set"], keys == ["@set"] {
                 return try Self.values(set)
             }
             return [.node(try W3C.JSONLD.Node(object))]

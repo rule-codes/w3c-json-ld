@@ -219,19 +219,17 @@ extension `W3C.JSONLD.Context.Active Tests`.Test.Unit {
     }
 
     @Test
-    func `compaction to a compact IRI gives way to a term with another meaning`() throws {
-        let active = try `W3C.JSONLD.Context.Active Tests`.active(
-            #"{"s":"https://schema.org/","s:name":{"@id":"https://other.example/name"}}"#
-        )
-        #expect(active.terms["s:name"]?.id == "https://other.example/name")
-        #expect(active.compact("https://schema.org/name", at: .document) == "https://schema.org/name")
-        #expect(active.compact("https://schema.org/author", at: .document) == "s:author")
-        #expect(active.compact("https://schema.org/", at: .document) == "https://schema.org/")
+    func `a term that looks like a compact IRI may not mean another`() {
+        #expect(throws: W3C.JSONLD.Error.keyword("@id")) {
+            try `W3C.JSONLD.Context.Active Tests`.active(
+                #"{"s":"https://schema.org/","s:name":{"@id":"https://other.example/name"}}"#
+            )
+        }
     }
 
     @Test(arguments: [W3C.JSONLD.Context.Position.vocabulary, .document])
     func `compaction leaves a keyword as it is`(position: W3C.JSONLD.Context.Position) throws {
-        let active = try `W3C.JSONLD.Context.Active Tests`.active(#"{"@vocab":"@","at":{"@id":"@t","@prefix":true}}"#)
+        let active = try `W3C.JSONLD.Context.Active Tests`.active(#"{"at":{"@id":"@t","@prefix":true}}"#)
         #expect(active.compact("@type", at: position) == "@type")
     }
 }
@@ -265,10 +263,10 @@ extension `W3C.JSONLD.Context.Active Tests`.Test.`Edge Case` {
     }
 
     @Test
-    func `a term whose own name stands before the colon of its IRI is defined once`() throws {
-        let active = try `W3C.JSONLD.Context.Active Tests`.active(#"{"a":"a:x","b":"a:y"}"#)
-        #expect(active.terms["a"]?.id == "a:x")
-        #expect(active.terms["b"]?.id == "a:xy")
+    func `a term whose own name stands before the colon of its IRI is refused as a cycle`() {
+        #expect(throws: W3C.JSONLD.Error.recursion("a")) {
+            try `W3C.JSONLD.Context.Active Tests`.active(#"{"a":"a:x","b":"a:y"}"#)
+        }
     }
 
     @Test
@@ -282,9 +280,10 @@ extension `W3C.JSONLD.Context.Active Tests`.Test.`Edge Case` {
     }
 
     @Test
-    func `a term defined by a name stands for that name where there is no vocabulary`() throws {
-        let active = try `W3C.JSONLD.Context.Active Tests`.active(#"{"a":"b"}"#)
-        #expect(active.expand("a", at: .vocabulary) == "b")
+    func `a term defined by a name is refused where there is no vocabulary`() {
+        #expect(throws: W3C.JSONLD.Error.keyword("@id")) {
+            try `W3C.JSONLD.Context.Active Tests`.active(#"{"a":"b"}"#)
+        }
     }
 
     @Test

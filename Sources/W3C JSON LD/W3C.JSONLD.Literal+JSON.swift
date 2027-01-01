@@ -8,6 +8,7 @@ extension W3C.JSONLD.Literal {
             case .string(let string): .string(string)
             case .number(let number): .number(number)
             case .bool(let bool): .bool(bool)
+            case .json(let json): json
             }
         guard !isPlain else { return scalar }
         var members: [(key: String, value: IETF.RFC.`8259`.Value)] = [(key: "@value", value: scalar)]
@@ -20,13 +21,23 @@ extension W3C.JSONLD.Literal {
         if let direction {
             members.append((key: "@direction", value: .string(direction.text)))
         }
+        if let index {
+            members.append((key: "@index", value: .string(index)))
+        }
         return .object(IETF.RFC.`8259`.Object(members))
     }
 
     init?(_ object: IETF.RFC.`8259`.Object) throws(W3C.JSONLD.Error) {
         let scalar: Scalar
+        let isJSON = object["@type"]?.string == "@json"
         switch object["@value"] {
-        case .null, .none:
+        case .none:
+            return nil
+
+        case .some(let json) where isJSON:
+            scalar = .json(json)
+
+        case .null:
             return nil
 
         case .string(let string):
@@ -39,7 +50,7 @@ extension W3C.JSONLD.Literal {
             scalar = .bool(bool)
 
         case .array, .object:
-            throw .unsupported("@json")
+            throw .keyword("@value")
         }
         self.init(scalar)
         for (key, value) in object {
@@ -57,8 +68,8 @@ extension W3C.JSONLD.Literal {
                 guard let direction = Direction(direction) else { throw .keyword("@direction") }
                 self.direction = direction
 
-            case ("@index", _):
-                throw .unsupported("@index")
+            case ("@index", .string(let index)):
+                self.index = index
 
             default:
                 throw .keyword(key)

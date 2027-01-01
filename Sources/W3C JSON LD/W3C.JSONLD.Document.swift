@@ -4,9 +4,15 @@ extension W3C.JSONLD {
 
     public struct Document: Sendable, Hashable {
 
-        public var context: Context?
+        public var context: Context? {
+            didSet { source = nil }
+        }
 
-        public var body: Body
+        public var body: Body {
+            didSet { source = nil }
+        }
+
+        var source: IETF.RFC.`8259`.Value?
 
         public init(context: Context? = nil, body: Body) {
             self.context = context
@@ -16,6 +22,15 @@ extension W3C.JSONLD {
 }
 
 extension W3C.JSONLD.Document {
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.context == rhs.context && lhs.body == rhs.body
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(context)
+        hasher.combine(body)
+    }
 
     public init(_ node: W3C.JSONLD.Node, context: W3C.JSONLD.Context? = nil) {
         self.init(context: context, body: .node(node))
@@ -52,35 +67,18 @@ extension W3C.JSONLD.Document {
         base: String? = nil,
         loader: W3C.JSONLD.Context.Loader = .none
     ) throws(W3C.JSONLD.Error) -> Self {
-        var active = W3C.JSONLD.Context.Active(base: base)
-        if let context {
-            active = try active.applying(context, loader: loader)
-        }
-        var expanded: [W3C.JSONLD.Node] = []
-        for node in nodes {
-            let node = try node.expanded(in: active, loader: loader)
-            if !node.types.isEmpty || !node.properties.isEmpty {
-                expanded.append(node)
-            }
-        }
-        if case .node = body, let node = expanded.first {
+        let document = try Self(W3C.JSONLD.expanded(source ?? value, base: base, loader: loader))
+        if case .node = body, document.nodes.count == 1, let node = document.nodes.first {
             return Self(node)
         }
-        return Self(graph: expanded)
+        return document
     }
 
     public func compacted(
         to context: W3C.JSONLD.Context,
         base: String? = nil,
         loader: W3C.JSONLD.Context.Loader = .none
-    ) throws(W3C.JSONLD.Error) -> Self {
-        let expanded = try expanded(base: base, loader: loader)
-        let active = try W3C.JSONLD.Context.Active(base: base).applying(context, loader: loader)
-        let nodes = expanded.nodes.map { $0.compacted(to: active) }
-        let written: W3C.JSONLD.Context? = context == .definition(.init()) ? nil : context
-        guard nodes.count > 1 else {
-            return Self(nodes.first ?? W3C.JSONLD.Node(), context: written)
-        }
-        return Self(graph: nodes, context: written)
+    ) throws(W3C.JSONLD.Error) -> IETF.RFC.`8259`.Value {
+        try W3C.JSONLD.compacted(source ?? value, to: context.value, base: base, loader: loader)
     }
 }

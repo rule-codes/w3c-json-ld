@@ -10,8 +10,6 @@ extension W3C.JSONLD {
 
         case keyword(String)
 
-        case unsupported(String)
-
         case context(String)
 
         case recursion(String)

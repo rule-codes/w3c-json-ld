@@ -12,16 +12,20 @@ extension W3C.JSONLD {
 
         public var direction: Direction?
 
+        public var index: String?
+
         public init(
             _ scalar: Scalar,
             type: String? = nil,
             language: IETF.RFC.`5646`.Tag? = nil,
-            direction: Direction? = nil
+            direction: Direction? = nil,
+            index: String? = nil
         ) {
             self.scalar = scalar
             self.type = type
             self.language = language
             self.direction = direction
+            self.index = index
         }
     }
 }
@@ -29,7 +33,7 @@ extension W3C.JSONLD {
 extension W3C.JSONLD.Literal {
 
     public var isPlain: Bool {
-        type == nil && language == nil && direction == nil
+        type == nil && language == nil && direction == nil && index == nil
     }
 
     public var string: String? {
