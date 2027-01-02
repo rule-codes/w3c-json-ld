@@ -20,7 +20,7 @@ extension W3C.JSONLD.Context.Active {
 
     private func name(
         _ iri: String,
-        value: JSON? = nil,
+        value: IETF.RFC.`8259`.Value? = nil,
         isVocabulary: Bool = true,
         isReverse: Bool = false,
         _ compaction: inout Compaction
@@ -35,10 +35,10 @@ extension W3C.JSONLD.Context.Active {
     }
 
     private func compacting(
-        value element: Members,
+        value element: IETF.RFC.`8259`.Object,
         property: String?,
         _ compaction: inout Compaction
-    ) throws(W3C.JSONLD.Error) -> JSON {
+    ) throws(W3C.JSONLD.Error) -> IETF.RFC.`8259`.Value {
         let term = property.flatMap { terms[$0] }
         let containers = term?.containers ?? []
         let tag = term?.nulls.contains("@language") == true ? nil : term?.language ?? language
@@ -67,13 +67,13 @@ extension W3C.JSONLD.Context.Active {
                 if sameLanguage, sameDirection, !indexed { return value }
             }
         }
-        var members: [(key: String, value: JSON)] = []
+        var members: [(key: String, value: IETF.RFC.`8259`.Value)] = []
         for (key, value) in result {
             if key == "@index", containers.contains("@index") { continue }
             var compacted = value
             if key == "@type", value.string != "@json" || term?.type != "@json" {
                 let types = W3C.JSONLD.elements(value).map { element in
-                    element.string.map { JSON.string(name($0, &compaction)) } ?? element
+                    element.string.map { IETF.RFC.`8259`.Value.string(name($0, &compaction)) } ?? element
                 }
                 compacted = value.array == nil ? types.first ?? value : W3C.JSONLD.array(types)
             } else if key == "@id", let id = value.string {
@@ -85,10 +85,10 @@ extension W3C.JSONLD.Context.Active {
     }
 
     func compacting(
-        _ element: JSON,
+        _ element: IETF.RFC.`8259`.Value,
         property: String?,
         _ compaction: inout Compaction
-    ) throws(W3C.JSONLD.Error) -> JSON {
+    ) throws(W3C.JSONLD.Error) -> IETF.RFC.`8259`.Value {
         var active = self
         let types = self
         switch element {
@@ -96,7 +96,7 @@ extension W3C.JSONLD.Context.Active {
             return element
 
         case .array(let array):
-            var result: [JSON] = []
+            var result: [IETF.RFC.`8259`.Value] = []
             for item in array {
                 let compacted = try compacting(item, property: property, &compaction)
                 if !compacted.isNull { result.append(compacted) }
@@ -126,7 +126,7 @@ extension W3C.JSONLD.Context.Active {
                 return try active.compacting(list, property: property, &compaction)
             }
             if let type = object["@type"] {
-                let names = W3C.JSONLD.elements(type).compactMap(\.string).map { active.name($0, &compaction) }
+                let names = W3C.JSONLD.elements(type).compactMap({ $0.string }).map { active.name($0, &compaction) }
                 let scopes = active
                 for name in names.sorted() {
                     if let term = scopes.terms[name], term.context != nil {
@@ -139,7 +139,7 @@ extension W3C.JSONLD.Context.Active {
                     }
                 }
             }
-            var result = Members()
+            var result = IETF.RFC.`8259`.Object()
             for (key, value) in object {
                 try active.compacting(member: key, value, property: property, types: types, into: &result, &compaction)
             }
@@ -149,10 +149,10 @@ extension W3C.JSONLD.Context.Active {
 
     private func compacting(
         member key: String,
-        _ value: JSON,
+        _ value: IETF.RFC.`8259`.Value,
         property: String?,
         types: Self,
-        into result: inout Members,
+        into result: inout IETF.RFC.`8259`.Object,
         _ compaction: inout Compaction
     ) throws(W3C.JSONLD.Error) {
         switch key {
@@ -164,7 +164,7 @@ extension W3C.JSONLD.Context.Active {
 
         case "@type":
             let compacted = W3C.JSONLD.elements(value).map { element in
-                element.string.map { JSON.string(types.name($0, &compaction)) } ?? element
+                element.string.map { IETF.RFC.`8259`.Value.string(types.name($0, &compaction)) } ?? element
             }
             let alias = name(key, &compaction)
             let asArray =
@@ -178,7 +178,7 @@ extension W3C.JSONLD.Context.Active {
         case "@reverse":
             let compacted = try compacting(value, property: "@reverse", &compaction)
             guard let members = compacted.object else { return }
-            var remaining = Members()
+            var remaining = IETF.RFC.`8259`.Object()
             for (property, items) in members {
                 if let term = terms[property], term.reverse != nil {
                     W3C.JSONLD.add(items, to: &result, at: property, asArray: term.containers.contains("@set") || !compaction.compactsArrays)
@@ -222,16 +222,16 @@ extension W3C.JSONLD.Context.Active {
 
         var key: String?
 
-        var members: Members
+        var members: IETF.RFC.`8259`.Object
     }
 
-    private func nested(_ property: String, _ result: Members) throws(W3C.JSONLD.Error) -> Nest {
+    private func nested(_ property: String, _ result: IETF.RFC.`8259`.Object) throws(W3C.JSONLD.Error) -> Nest {
         guard let key = terms[property]?.nest else { return Nest(key: nil, members: result) }
         guard key == "@nest" || expand(key, at: .vocabulary) == "@nest" else { throw .keyword("@nest") }
-        return Nest(key: key, members: result[key]?.object ?? Members())
+        return Nest(key: key, members: result[key]?.object ?? IETF.RFC.`8259`.Object())
     }
 
-    private func store(_ nest: Nest, into result: inout Members) {
+    private func store(_ nest: Nest, into result: inout IETF.RFC.`8259`.Object) {
         if let key = nest.key {
             result[key] = .object(nest.members)
         } else {
@@ -240,9 +240,9 @@ extension W3C.JSONLD.Context.Active {
     }
 
     private func compacting(
-        item: JSON,
+        item: IETF.RFC.`8259`.Value,
         at property: String,
-        into result: inout Members,
+        into result: inout IETF.RFC.`8259`.Object,
         _ compaction: inout Compaction
     ) throws(W3C.JSONLD.Error) {
         let term = terms[property]
@@ -256,7 +256,7 @@ extension W3C.JSONLD.Context.Active {
         if isList {
             compacted = W3C.JSONLD.array(W3C.JSONLD.elements(compacted))
             if !containers.contains("@list") {
-                var wrapper = Members([(key: name("@list", &compaction), value: compacted)])
+                var wrapper = IETF.RFC.`8259`.Object([(key: name("@list", &compaction), value: compacted)])
                 if let index = item["@index"] {
                     wrapper[name("@index", &compaction)] = index
                 }
@@ -266,13 +266,13 @@ extension W3C.JSONLD.Context.Active {
             }
         } else if isGraph {
             if containers.contains("@graph"), containers.contains("@id") {
-                var map = result[property]?.object ?? Members()
+                var map = result[property]?.object ?? IETF.RFC.`8259`.Object()
                 let id = item["@id"]?.string
                 let key = name(id ?? "@none", isVocabulary: id == nil, &compaction)
                 W3C.JSONLD.add(compacted, to: &map, at: key, asArray: containers.contains("@set"))
                 result[property] = .object(map)
             } else if containers.contains("@graph"), containers.contains("@index"), item["@id"] == nil {
-                var map = result[property]?.object ?? Members()
+                var map = result[property]?.object ?? IETF.RFC.`8259`.Object()
                 let key = item["@index"]?.string ?? name("@none", &compaction)
                 W3C.JSONLD.add(compacted, to: &map, at: key, asArray: containers.contains("@set"))
                 result[property] = .object(map)
@@ -282,7 +282,7 @@ extension W3C.JSONLD.Context.Active {
                 }
                 W3C.JSONLD.add(compacted, to: &result, at: property, asArray: asArray)
             } else {
-                var wrapper = Members([(key: name("@graph", &compaction), value: compacted)])
+                var wrapper = IETF.RFC.`8259`.Object([(key: name("@graph", &compaction), value: compacted)])
                 if let id = item["@id"]?.string {
                     wrapper[name("@id", &compaction)] = .string(name(id, isVocabulary: false, &compaction))
                 }
@@ -292,7 +292,7 @@ extension W3C.JSONLD.Context.Active {
                 W3C.JSONLD.add(.object(wrapper), to: &result, at: property, asArray: asArray)
             }
         } else if !containers.isDisjoint(with: ["@language", "@index", "@id", "@type"]), !containers.contains("@graph") {
-            var map = result[property]?.object ?? Members()
+            var map = result[property]?.object ?? IETF.RFC.`8259`.Object()
             let kind =
                 containers.contains("@language")
                 ? "@language" : containers.contains("@index") ? "@index" : containers.contains("@id") ? "@id" : "@type"

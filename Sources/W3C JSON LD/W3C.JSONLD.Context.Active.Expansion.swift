@@ -2,10 +2,6 @@ import W3C
 
 extension W3C.JSONLD.Context.Active {
 
-    typealias JSON = IETF.RFC.`8259`.Value
-
-    typealias Members = IETF.RFC.`8259`.Object
-
     func scoped(
         _ term: W3C.JSONLD.Context.Term?,
         loader: W3C.JSONLD.Context.Loader,
@@ -20,11 +16,11 @@ extension W3C.JSONLD.Context.Active {
     }
 
     func expanding(
-        _ element: JSON,
+        _ element: IETF.RFC.`8259`.Value,
         property: String?,
         loader: W3C.JSONLD.Context.Loader,
         fromMap: Bool = false
-    ) throws(W3C.JSONLD.Error) -> JSON {
+    ) throws(W3C.JSONLD.Error) -> IETF.RFC.`8259`.Value {
         let term = property.flatMap { terms[$0] }
         switch element {
         case .null:
@@ -35,7 +31,7 @@ extension W3C.JSONLD.Context.Active {
             return try scoped(term, loader: loader).expanding(scalar: element, property: property)
 
         case .array(let array):
-            var result: [JSON] = []
+            var result: [IETF.RFC.`8259`.Value] = []
             for item in array {
                 var expanded = try expanding(item, property: property, loader: loader, fromMap: fromMap)
                 if term?.containers.contains("@list") == true, expanded.array != nil {
@@ -52,21 +48,21 @@ extension W3C.JSONLD.Context.Active {
         }
     }
 
-    private func expanding(scalar: JSON, property: String) -> JSON {
+    private func expanding(scalar: IETF.RFC.`8259`.Value, property: String) -> IETF.RFC.`8259`.Value {
         let term = terms[property]
         if case .string(let string) = scalar {
             if term?.type == "@id" {
-                return W3C.JSONLD.object([(key: "@id", value: expand(string, at: .document).map(JSON.string) ?? .null)])
+                return W3C.JSONLD.object([(key: "@id", value: expand(string, at: .document).map(IETF.RFC.`8259`.Value.string) ?? .null)])
             }
             if term?.type == "@vocab" {
                 let iri: String? =
                     if let known = terms[string] { known.id } else {
                         expand(string, at: .vocabulary).map(resolve)
                     }
-                return W3C.JSONLD.object([(key: "@id", value: iri.map(JSON.string) ?? .null)])
+                return W3C.JSONLD.object([(key: "@id", value: iri.map(IETF.RFC.`8259`.Value.string) ?? .null)])
             }
         }
-        var members: [(key: String, value: JSON)] = [(key: "@value", value: scalar)]
+        var members: [(key: String, value: IETF.RFC.`8259`.Value)] = [(key: "@value", value: scalar)]
         if let type = term?.type, !["@id", "@vocab", "@none"].contains(type) {
             members.append((key: "@type", value: .string(type)))
         } else if case .string = scalar {
@@ -84,7 +80,7 @@ extension W3C.JSONLD.Context.Active {
 
     private struct Reading {
 
-        var result = Members()
+        var result = IETF.RFC.`8259`.Object()
 
         var active: W3C.JSONLD.Context.Active
 
@@ -98,11 +94,11 @@ extension W3C.JSONLD.Context.Active {
     }
 
     private func expanding(
-        object: Members,
+        object: IETF.RFC.`8259`.Object,
         property: String?,
         loader: W3C.JSONLD.Context.Loader,
         fromMap: Bool
-    ) throws(W3C.JSONLD.Error) -> JSON {
+    ) throws(W3C.JSONLD.Error) -> IETF.RFC.`8259`.Value {
         var active = self
         if let earlier = previous.first, !fromMap {
             let keys = object.keys.map { expand($0, at: .vocabulary) }
@@ -124,7 +120,7 @@ extension W3C.JSONLD.Context.Active {
         var seen = false
         for key in object.keys.sorted() where types.expand(key, at: .vocabulary) == "@type" {
             guard let value = object[key] else { continue }
-            let names = W3C.JSONLD.elements(value).compactMap(\.string)
+            let names = W3C.JSONLD.elements(value).compactMap({ $0.string })
             for name in names.sorted() {
                 if let term = types.terms[name], term.context != nil {
                     active = try active.scoped(term, loader: loader, overridesProtected: false, propagates: false)
@@ -140,7 +136,7 @@ extension W3C.JSONLD.Context.Active {
         return try Self.finished(reading.result, property: property)
     }
 
-    private static func read(_ object: Members, into reading: inout Reading) throws(W3C.JSONLD.Error) {
+    private static func read(_ object: IETF.RFC.`8259`.Object, into reading: inout Reading) throws(W3C.JSONLD.Error) {
         var nests: [String] = []
         for (key, value) in object {
             if key == "@context" { continue }
@@ -171,19 +167,19 @@ extension W3C.JSONLD.Context.Active {
         }
     }
 
-    private static func read(keyword: String, _ value: JSON, into reading: inout Reading) throws(W3C.JSONLD.Error) {
+    private static func read(keyword: String, _ value: IETF.RFC.`8259`.Value, into reading: inout Reading) throws(W3C.JSONLD.Error) {
         let active = reading.active
         let loader = reading.loader
         if reading.property == "@reverse" { throw .keyword("@reverse") }
         if reading.result[keyword] != nil, keyword != "@included", keyword != "@type" { throw .keyword(keyword) }
-        var expanded: JSON
+        var expanded: IETF.RFC.`8259`.Value
         switch keyword {
         case "@id":
             guard case .string(let string) = value else { throw .keyword(keyword) }
-            expanded = active.expand(string, at: .document).map(JSON.string) ?? .null
+            expanded = active.expand(string, at: .document).map(IETF.RFC.`8259`.Value.string) ?? .null
 
         case "@type":
-            var types: [JSON] = []
+            var types: [IETF.RFC.`8259`.Value] = []
             for element in W3C.JSONLD.elements(value) {
                 guard case .string(let string) = element else { throw .keyword(keyword) }
                 let context = reading.types
@@ -263,11 +259,11 @@ extension W3C.JSONLD.Context.Active {
     }
 
     private static func reverse(
-        _ items: JSON,
+        _ items: IETF.RFC.`8259`.Value,
         property: String,
-        into result: inout Members
+        into result: inout IETF.RFC.`8259`.Object
     ) throws(W3C.JSONLD.Error) {
-        var map = result["@reverse"]?.object ?? Members()
+        var map = result["@reverse"]?.object ?? IETF.RFC.`8259`.Object()
         for item in W3C.JSONLD.elements(items) {
             guard item["@value"] == nil, item["@list"] == nil else { throw .keyword("@reverse") }
             W3C.JSONLD.add(item, to: &map, at: property)
@@ -278,14 +274,14 @@ extension W3C.JSONLD.Context.Active {
     private static func read(
         property: String,
         key: String,
-        _ value: JSON,
+        _ value: IETF.RFC.`8259`.Value,
         into reading: inout Reading
     ) throws(W3C.JSONLD.Error) {
         let active = reading.active
         let loader = reading.loader
         let term = active.terms[key]
         let containers = term?.containers ?? []
-        var expanded: JSON
+        var expanded: IETF.RFC.`8259`.Value
         if term?.type == "@json" {
             expanded = W3C.JSONLD.object([(key: "@value", value: value), (key: "@type", value: "@json")])
         } else if containers.contains("@language"), let map = value.object {
@@ -315,14 +311,14 @@ extension W3C.JSONLD.Context.Active {
         }
     }
 
-    private func expanding(languages map: Members, term: W3C.JSONLD.Context.Term?) throws(W3C.JSONLD.Error) -> JSON {
-        var result: [JSON] = []
+    private func expanding(languages map: IETF.RFC.`8259`.Object, term: W3C.JSONLD.Context.Term?) throws(W3C.JSONLD.Error) -> IETF.RFC.`8259`.Value {
+        var result: [IETF.RFC.`8259`.Value] = []
         let written = term?.nulls.contains("@direction") == true ? nil : term?.direction ?? direction
         for (language, value) in map {
             for item in W3C.JSONLD.elements(value) {
                 if item.isNull { continue }
                 guard case .string = item else { throw .keyword("@language") }
-                var members: [(key: String, value: JSON)] = [(key: "@value", value: item)]
+                var members: [(key: String, value: IETF.RFC.`8259`.Value)] = [(key: "@value", value: item)]
                 if expand(language, at: .vocabulary) != "@none", language != "@none" {
                     members.append((key: "@language", value: .string(language)))
                 }
@@ -336,14 +332,14 @@ extension W3C.JSONLD.Context.Active {
     }
 
     private func expanding(
-        map: Members,
+        map: IETF.RFC.`8259`.Object,
         key: String,
         loader: W3C.JSONLD.Context.Loader
-    ) throws(W3C.JSONLD.Error) -> JSON {
+    ) throws(W3C.JSONLD.Error) -> IETF.RFC.`8259`.Value {
         let term = terms[key]
         let containers = term?.containers ?? []
         let indexKey = term?.index ?? "@index"
-        var result: [JSON] = []
+        var result: [IETF.RFC.`8259`.Value] = []
         for (index, value) in map {
             var context = self
             if containers.contains("@id") || containers.contains("@type") {
@@ -384,7 +380,7 @@ extension W3C.JSONLD.Context.Active {
         return W3C.JSONLD.array(result)
     }
 
-    private static func finished(_ members: Members, property: String?) throws(W3C.JSONLD.Error) -> JSON {
+    private static func finished(_ members: IETF.RFC.`8259`.Object, property: String?) throws(W3C.JSONLD.Error) -> IETF.RFC.`8259`.Value {
         var result = members
         if let value = result["@value"] {
             guard result.keys.allSatisfy({ ["@direction", "@index", "@language", "@type", "@value"].contains($0) })
