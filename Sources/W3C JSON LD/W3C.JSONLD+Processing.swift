@@ -24,13 +24,12 @@ extension W3C.JSONLD {
         _ document: IETF.RFC.`8259`.Value,
         to context: IETF.RFC.`8259`.Value,
         base: String? = nil,
-        // SOURCE: JSON-LD 1.1 Processing Algorithms and API, JsonLdOptions compactArrays
-        compactsArrays: Bool = true,
+        arrays: Arrays = .compacted,
         loader: Context.Loader = .none
     ) throws(Error) -> IETF.RFC.`8259`.Value {
         let expanded = try expanded(document, base: base, loader: loader)
         let active = try Context.Active(base: base).applying(Context(context), loader: loader)
-        var compaction = Context.Active.Compaction(loader: loader, compactsArrays: compactsArrays)
+        var compaction = Context.Active.Compaction(loader: loader, arrays: arrays)
         var result = try active.compacting(expanded, property: nil, &compaction)
         if let items = result.array {
             if items.isEmpty {
