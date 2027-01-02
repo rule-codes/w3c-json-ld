@@ -281,18 +281,18 @@ extension W3C.JSONLD.Context.Active {
         let loader = reading.loader
         let term = active.terms[key]
         let containers = term?.containers ?? []
-        var expanded: IETF.RFC.`8259`.Value
-        if term?.type == "@json" {
-            expanded = W3C.JSONLD.object([(key: "@value", value: value), (key: "@type", value: "@json")])
-        } else if containers.contains("@language"), let map = value.object {
-            expanded = try active.expanding(languages: map, term: term)
-        } else if let map = value.object,
-            containers.contains("@index") || containers.contains("@type") || containers.contains("@id")
-        {
-            expanded = try active.expanding(map: map, key: key, loader: loader)
-        } else {
-            expanded = try active.expanding(value, property: key, loader: loader)
-        }
+        var expanded: IETF.RFC.`8259`.Value =
+            if term?.type == "@json" {
+                W3C.JSONLD.object([(key: "@value", value: value), (key: "@type", value: "@json")])
+            } else if containers.contains("@language"), let map = value.object {
+                try active.expanding(languages: map, term: term)
+            } else if let map = value.object,
+                containers.contains("@index") || containers.contains("@type") || containers.contains("@id")
+            {
+                try active.expanding(map: map, key: key, loader: loader)
+            } else {
+                try active.expanding(value, property: key, loader: loader)
+            }
         if expanded.isNull { return }
         if containers.contains("@list"), !W3C.JSONLD.isList(expanded) {
             expanded = W3C.JSONLD.object([(key: "@list", value: W3C.JSONLD.array(W3C.JSONLD.elements(expanded)))])
