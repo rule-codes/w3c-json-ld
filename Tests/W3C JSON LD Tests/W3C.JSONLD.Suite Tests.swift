@@ -185,7 +185,7 @@ extension `W3C.JSONLD.Suite Tests` {
     }
 
     static func difference(_ test: Case) -> (reason: Reason, detail: String)? {
-        do {
+        do throws(any Swift.Error) {
             let actual = try run(test)
             if test.negative {
                 return (test.isOld ? .old : .accepted(test.refusal ?? ""), "accepted: \(actual)")
