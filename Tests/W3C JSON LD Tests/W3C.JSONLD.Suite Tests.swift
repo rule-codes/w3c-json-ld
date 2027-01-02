@@ -21,6 +21,7 @@ extension `W3C.JSONLD.Suite Tests` {
         let isOld: Bool
         let isNormative: Bool
         let arrays: W3C.JSONLD.Arrays
+        let references: W3C.JSONLD.References
 
         var name: String { "\(algorithm)\(id)" }
         var testDescription: String { name }
@@ -57,7 +58,8 @@ extension `W3C.JSONLD.Suite Tests` {
                     refusal: entry["expectErrorCode"]?.string,
                     isOld: ["processingMode", "specVersion"].contains { entry["option"]?[$0]?.string == "json-ld-1.0" },
                     isNormative: entry["option"]?["normative"] != .bool(false),
-                    arrays: entry["option"]?["compactArrays"] == .bool(false) ? .kept : .compacted
+                    arrays: entry["option"]?["compactArrays"] == .bool(false) ? .kept : .compacted,
+                    references: entry["option"]?["compactToRelative"] == .bool(false) ? .kept : .relativized
                 )
             }
         } ?? []
@@ -94,6 +96,7 @@ extension `W3C.JSONLD.Suite Tests` {
                 to: context,
                 base: test.base,
                 arrays: test.arrays,
+                references: test.references,
                 loader: loader
             )
         }

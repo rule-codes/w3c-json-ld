@@ -30,6 +30,7 @@ extension W3C.JSONLD.Context.Active {
                 }
                 let earlier = result
                 result = Self(base: location)
+                result.references = earlier.references
                 if !processing.propagates {
                     result.previous = [earlier]
                 }

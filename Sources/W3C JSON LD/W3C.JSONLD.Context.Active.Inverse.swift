@@ -95,7 +95,9 @@ extension W3C.JSONLD.Context.Active {
             candidate = compacted
         }
         if let candidate { return candidate }
-        if !isVocabulary, let base { return W3C.JSONLD.relative(iri, to: base) }
+        if !isVocabulary, let base, references == .relativized || base != location {
+            return W3C.JSONLD.relative(iri, to: base)
+        }
         return iri
     }
 

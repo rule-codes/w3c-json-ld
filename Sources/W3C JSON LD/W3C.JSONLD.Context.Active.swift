@@ -16,6 +16,8 @@ extension W3C.JSONLD.Context {
 
         var location: String?
 
+        var references: W3C.JSONLD.References
+
         var previous: [Self]
 
         public init(base: String? = nil) {
@@ -25,6 +27,7 @@ extension W3C.JSONLD.Context {
             self.direction = nil
             self.terms = [:]
             self.location = base
+            self.references = .relativized
             self.previous = []
         }
     }

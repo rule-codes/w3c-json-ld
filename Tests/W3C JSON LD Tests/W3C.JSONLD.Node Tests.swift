@@ -309,3 +309,70 @@ extension `W3C.JSONLD.Node Tests`.Test.Unit {
         #expect(`W3C.JSONLD.Node Tests`.text(try document.compacted(to: context)) == text)
     }
 }
+
+extension `W3C.JSONLD.Node Tests` {
+
+    static func compacted(
+        _ document: String,
+        to context: String,
+        base: String? = nil,
+        references: W3C.JSONLD.References = .relativized
+    ) throws -> String {
+        let value = try W3C.JSONLD.compacted(
+            IETF.RFC.`8259`.Decode.parse(document.utf8.map { Byte(bitPattern: $0) }),
+            to: IETF.RFC.`8259`.Decode.parse(context.utf8.map { Byte(bitPattern: $0) }),
+            base: base,
+            references: references
+        )
+        return text(value)
+    }
+}
+
+extension `W3C.JSONLD.Node Tests`.Test.`Edge Case` {
+
+    @Test
+    func `a string without a language is not written bare under a default language`() throws {
+        let compacted = try `W3C.JSONLD.Node Tests`.compacted(
+            #"{"https://schema.org/name":"Law"}"#,
+            to: #"{"@vocab":"https://schema.org/","@language":"nl"}"#
+        )
+        #expect(compacted == #"{"@context":{"@vocab":"https://schema.org/","@language":"nl"},"name":{"@value":"Law"}}"#)
+    }
+
+    @Test
+    func `a term is chosen by the type or language of its value`() throws {
+        let compacted = try `W3C.JSONLD.Node Tests`.compacted(
+            #"{"https://a/date":{"@value":"x","@type":"https://a/Text"},"https://a/name":{"@value":"Wet","@language":"nl"}}"#,
+            to: #"{"date":{"@id":"https://a/date","@type":"https://a/Date"},"name":{"@id":"https://a/name","@language":"en"}}"#
+        )
+        #expect(
+            compacted.hasSuffix(
+                #""https://a/date":{"@value":"x","@type":"https://a/Text"},"https://a/name":{"@value":"Wet","@language":"nl"}}"#
+            )
+        )
+    }
+
+    @Test
+    func `a value object without a language takes none from the context`() throws {
+        let document = try `W3C.JSONLD.Node Tests`.expanded(
+            #"{"@context":{"@language":"nl","n":"https://a/n"},"n":{"@value":"text"}}"#
+        )
+        #expect(`W3C.JSONLD.Node Tests`.text(document) == #"{"https://a/n":"text"}"#)
+    }
+
+    @Test
+    func `the base of the document shortens no IRI where references are kept`() throws {
+        let document = #"{"@id":"https://a/b/c","https://a/p":1}"#
+        let relativized = try `W3C.JSONLD.Node Tests`.compacted(document, to: "{}", base: "https://a/b/d")
+        let kept = try `W3C.JSONLD.Node Tests`.compacted(document, to: "{}", base: "https://a/b/d", references: .kept)
+        let stated = try `W3C.JSONLD.Node Tests`.compacted(
+            document,
+            to: #"{"@base":"https://a/b/e"}"#,
+            base: "https://a/b/d",
+            references: .kept
+        )
+        #expect(relativized == #"{"@id":"c","https://a/p":1}"#)
+        #expect(kept == document)
+        #expect(stated == #"{"@context":{"@base":"https://a/b/e"},"@id":"c","https://a/p":1}"#)
+    }
+}

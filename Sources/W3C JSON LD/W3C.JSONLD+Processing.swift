@@ -25,10 +25,12 @@ extension W3C.JSONLD {
         to context: IETF.RFC.`8259`.Value,
         base: String? = nil,
         arrays: Arrays = .compacted,
+        references: References = .relativized,
         loader: Context.Loader = .none
     ) throws(Error) -> IETF.RFC.`8259`.Value {
         let expanded = try expanded(document, base: base, loader: loader)
-        let active = try Context.Active(base: base).applying(Context(context), loader: loader)
+        var active = try Context.Active(base: base).applying(Context(context), loader: loader)
+        active.references = references
         var compaction = Context.Active.Compaction(loader: loader, arrays: arrays)
         var result = try active.compacting(expanded, property: nil, &compaction)
         if let items = result.array {
