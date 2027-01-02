@@ -12,7 +12,8 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "W3C JSON LD", targets: ["W3C JSON LD"])
+        .library(name: "W3C JSON LD", targets: ["W3C JSON LD"]),
+        .library(name: "W3C JSON LD Test Support", targets: ["W3C JSON LD Test Support"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/w3c-publications", branch: "main"),
@@ -32,10 +33,18 @@ let package = Package(
                 .product(name: "Product Macro", package: "product"),
             ]
         ),
+        .target(
+            name: "W3C JSON LD Test Support",
+            dependencies: [
+                .target(name: "W3C JSON LD")
+            ],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "W3C JSON LD Tests",
             dependencies: [
-                .target(name: "W3C JSON LD")
+                .target(name: "W3C JSON LD"),
+                .target(name: "W3C JSON LD Test Support"),
             ],
             exclude: ["Fixtures"]
         ),
