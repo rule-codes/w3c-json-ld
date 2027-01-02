@@ -6,7 +6,7 @@ extension W3C.JSONLD.Context.Active {
 
         var loader: W3C.JSONLD.Context.Loader
 
-        var compactsArrays = true
+        var arrays = W3C.JSONLD.Arrays.compacted
 
         var inverses: [W3C.JSONLD.Context.Active: Inverse] = [:]
 
@@ -102,7 +102,7 @@ extension W3C.JSONLD.Context.Active {
                 if !compacted.isNull { result.append(compacted) }
             }
             let containers = property.flatMap { terms[$0] }?.containers ?? []
-            if compaction.compactsArrays, result.count == 1, property != "@graph", property != "@set", !containers.contains("@list"),
+            if compaction.arrays == .compacted, result.count == 1, property != "@graph", property != "@set", !containers.contains("@list"),
                 !containers.contains("@set"), let only = result.first
             {
                 return only
@@ -126,7 +126,7 @@ extension W3C.JSONLD.Context.Active {
                 return try active.compacting(list, property: property, &compaction)
             }
             if let type = object["@type"] {
-                let names = W3C.JSONLD.elements(type).compactMap(\.string).map { active.name($0, &compaction) }
+                let names = W3C.JSONLD.elements(type).compactMap({ $0.string }).map { active.name($0, &compaction) }
                 let scopes = active
                 for name in names.sorted() {
                     if let term = scopes.terms[name], term.context != nil {
@@ -168,7 +168,7 @@ extension W3C.JSONLD.Context.Active {
             }
             let alias = name(key, &compaction)
             let asArray =
-                terms[alias]?.containers.contains("@set") == true || compacted.count != 1 || !compaction.compactsArrays
+                terms[alias]?.containers.contains("@set") == true || compacted.count != 1 || compaction.arrays == .kept
             if asArray {
                 result[alias] = W3C.JSONLD.array(compacted)
             } else {
@@ -181,7 +181,7 @@ extension W3C.JSONLD.Context.Active {
             var remaining = Members()
             for (property, items) in members {
                 if let term = terms[property], term.reverse != nil {
-                    W3C.JSONLD.add(items, to: &result, at: property, asArray: term.containers.contains("@set") || !compaction.compactsArrays)
+                    W3C.JSONLD.add(items, to: &result, at: property, asArray: term.containers.contains("@set") || compaction.arrays == .kept)
                 } else {
                     remaining[property] = items
                 }
@@ -248,7 +248,7 @@ extension W3C.JSONLD.Context.Active {
         let term = terms[property]
         let containers = term?.containers ?? []
         let asArray =
-            containers.contains("@set") || property == "@graph" || property == "@list" || !compaction.compactsArrays
+            containers.contains("@set") || property == "@graph" || property == "@list" || compaction.arrays == .kept
         let isList = W3C.JSONLD.isList(item)
         let isGraph = W3C.JSONLD.isGraph(item)
         let inner = item["@list"] ?? (isGraph ? item["@graph"] : nil) ?? item
