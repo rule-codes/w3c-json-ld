@@ -9,14 +9,20 @@ extension W3C.JSONLD.Context.Active {
         var compactsArrays = true
 
         var inverses: [W3C.JSONLD.Context.Active: Inverse] = [:]
-
-        mutating func inverse(of active: W3C.JSONLD.Context.Active) -> Inverse {
-            if let known = inverses[active] { return known }
-            let made = active.inverse
-            inverses[active] = made
-            return made
-        }
     }
+}
+
+extension W3C.JSONLD.Context.Active.Compaction {
+
+    mutating func inverse(of active: W3C.JSONLD.Context.Active) -> W3C.JSONLD.Context.Active.Inverse {
+        if let known = inverses[active] { return known }
+        let made = active.inverse
+        inverses[active] = made
+        return made
+    }
+}
+
+extension W3C.JSONLD.Context.Active {
 
     private func name(
         _ iri: String,

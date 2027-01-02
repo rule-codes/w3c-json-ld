@@ -4,17 +4,11 @@ extension W3C.JSONLD.Context.Active {
 
     struct Inverse {
 
-        struct Choices {
-
-            var language: [String: String] = [:]
-
-            var type: [String: String] = [:]
-
-            var any: [String: String] = [:]
-        }
-
         var entries: [String: [String: Choices]] = [:]
     }
+}
+
+extension W3C.JSONLD.Context.Active {
 
     var inverse: Inverse {
         var result = Inverse()
