@@ -4,6 +4,10 @@ extension W3C.JSONLD.Context.Active {
 
     static let limit = 32
 
+    private var hasProtectedTerm: Bool {
+        terms.values.contains { $0.protected == true }
+    }
+
     func applying(
         _ context: W3C.JSONLD.Context,
         _ processing: Processing
@@ -21,7 +25,7 @@ extension W3C.JSONLD.Context.Active {
         for context in contexts {
             switch context {
             case .null:
-                if !processing.overridesProtected, result.terms.values.contains(where: { $0.protected == true }) {
+                if !processing.overridesProtected, result.hasProtectedTerm {
                     throw .keyword("@context")
                 }
                 let earlier = result
@@ -62,7 +66,7 @@ extension W3C.JSONLD.Context.Active {
             let iri = W3C.JSONLD.resolve(reference, against: processing.location)
             guard let loaded = processing.loader.load(iri) else { throw .context(iri) }
             guard case .definition(var merged) = loaded, merged.imported == nil else { throw .keyword("@import") }
-            let overridden = Set(source.terms.map(\.name))
+            let overridden = Set(source.terms.map({ $0.name }))
             merged.terms = merged.terms.filter { !overridden.contains($0.name) } + source.terms
             merged.base = source.base ?? (source.nulls.contains("@base") ? nil : merged.base)
             merged.vocabulary = source.vocabulary ?? (source.nulls.contains("@vocab") ? nil : merged.vocabulary)
